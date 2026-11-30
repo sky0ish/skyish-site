@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29 11:18",
+ "updated": "2026-11-30 11:46",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -1070,6 +1070,15 @@
    "src": "서울경제",
    "s": "",
    "role": "남지현 연구위원",
+   "via": "구글뉴스"
+  },
+  {
+   "t": "경기도, 건축정책 목표 수립 위한 건축기본계획 용역 착수:경인투데이뉴스",
+   "u": "https://news.google.com/rss/articles/CBMiP0FVX3lxTE5DZmY1MUE0b2tRd2VKY2VxR0w5Y0x5LVc0Q3ZfMnpYR2hpb2FPb2h6enBhWG1nUFlMXzBGY1c2NNIBW0FVX3lxTE9ta1I3eEdnbm94YWFualV0SktfLWlyd1Z6OHhQeTItbmU0c083WUJWUjQ0bGNHbHRzTG5zSUdoM1Q4Z1VHSjBiNURtTFU5LW04b0Y2MWJKRGxRRk0?oc=5",
+   "d": "2017-04-12",
+   "src": "경인투데이뉴스",
+   "s": "",
+   "role": "경기연구원 남지현",
    "via": "구글뉴스"
   }
  ]
