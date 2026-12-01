@@ -13,6 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
+  <!-- 갈래 단추로 거른 카드가 실제로 숨도록 (.mapcard 의 display:block 이 hidden 을 덮고 있었음, 2026-12-01) -->
+  <style>.mapcard[hidden]{display:none}</style>
   <!-- 로그인·승인된 사람만 열람 — DATA 갈래 전체 (2026-09-17) -->
   <script type="module" src="assets/js/guard.js?v=202609010300"></script>
 </head>
@@ -50,6 +52,15 @@
         <p class="archive-summary" id="archive-summary"></p>
 
         <div class="mapcards" id="mapcards">
+
+          <a class="mapcard reveal" href="gg-construction.html" data-cat="industry"
+             data-title="경기도 건설산업 공공 건설사업 건설본부 사업관리카드 설계적정성 심의 국지도 지방도 도로 건축 상하수도 하천 공정 콘테크 construction 산업">
+            <img src="assets/img/gg-construction-card.jpg"
+                 alt="경기도 시군을 사업비로 칠하고 공공 건설사업 114건을 도로 선과 분야별 도형으로 얹은 지도">
+            <span class="mapcard__by">Jeehyun NAM</span>
+            <span class="mapcard__title">[경기도 건설산업]</span>
+            <span class="mapcard__foot">지도 1 · 차트 5 · 표 2</span>
+          </a>
 
           <a class="mapcard reveal" href="balanced-dmz.html" data-cat="balanced"
              data-title="균형발전 경기 강원 DMZ 접경권 초광역 지방소멸대응기금 특수상황지역 접경권발전지원 앵커기업 특산물 군납 푸드테크 K-뷰티 balanced">

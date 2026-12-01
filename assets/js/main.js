@@ -34,7 +34,7 @@
         { label: "Presentations", file: "presentations.html" }
       ] },
       { label: "DATA", file: "pictures.html",
-        also: ["defense-cluster.html", "flood-basement.html", "balanced-dmz.html"], sub: [
+        also: ["defense-cluster.html", "flood-basement.html", "balanced-dmz.html", "gg-construction.html"], sub: [
         { label: "산업",     file: "pictures.html?cat=industry" },
         { label: "주택",     file: "pictures.html?cat=housing"  },
         { label: "도시쇠퇴", file: "pictures.html?cat=decline"  },
