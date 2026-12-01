@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>경기도 건설산업 — 공공 건설사업 현황 — Jee-Hyun NAM</title>
-  <meta name="description" content="경기도 건설본부 사업관리카드와 건설기술심의위원회 설계적정성 심의목록을 통합한 공공 건설사업 114건(6조 3,140억원)의 분포 지도와 통계.">
+  <meta name="description" content="경기도 공공 건설사업 114건(6조 3,140억원)을 4개 대분류·16개 중분류로 묶은 분포 지도와 유형별 통계.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f9d92'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='bold' fill='white' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,6 +103,37 @@
     .gc-ph{display:inline-block;font-size:.72rem;padding:.04rem .45rem;border-radius:999px;color:#fff;white-space:nowrap}
     .gc-ph.d{background:var(--ph-design);color:#0e3d7e}.gc-ph.p{background:var(--ph-proc)}.gc-ph.c{background:var(--ph-cons)}
     .gc-note li{margin:.25rem 0}
+
+    /* 유형 트리맵 · 표 · 점그림 · 월별 막대 (2026-12-01 저녁) */
+    .gc-tree{position:relative;width:100%;border-radius:var(--radius-md);overflow:hidden;background:#fff}
+    .gc-tm{all:unset;box-sizing:border-box;position:absolute;padding:.4rem .5rem;cursor:pointer;border:1.5px solid #fff;
+           display:flex;flex-direction:column;gap:.1rem;overflow:hidden;line-height:1.25}
+    .gc-tm .t{font-size:.8rem;font-weight:700}
+    .gc-tm .v{font-size:.74rem;font-variant-numeric:tabular-nums;opacity:.92}
+    .gc-tm:hover,.gc-tm:focus-visible{outline:3px solid rgba(0,0,0,.35);outline-offset:-3px;z-index:2}
+    .gc-tm-g{position:absolute;border:3px solid #fff;pointer-events:none;box-sizing:border-box}
+    .gc-matrix{width:100%;border-collapse:collapse;font-size:.82rem}
+    .gc-matrix th,.gc-matrix td{padding:.36rem .45rem;border-bottom:1px solid var(--line-soft);text-align:left}
+    .gc-matrix thead th{color:var(--mauve);font-weight:600;font-size:.74rem;background:#faf8f6}
+    .gc-matrix .num{text-align:right;font-variant-numeric:tabular-nums}
+    .gc-matrix td.cell{text-align:center;border:2px solid #fff;border-radius:4px;min-width:2.6rem}
+    .gc-matrix .gap{width:.6rem;padding:0;border:0;background:none}
+    .gc-matrix tbody tr{cursor:pointer}
+    .gc-matrix tbody tr:hover td:not(.cell){background:#f4faf9}
+    .gc-matrix tbody th{font-weight:700;color:#4a4442;vertical-align:top;background:#fff}
+    .gc-matrix tfoot td,.gc-matrix tfoot th{font-weight:700;border-top:2px solid var(--line)}
+    .gc-dots{width:100%;overflow-x:auto}
+    .gc-dots .gc-dot{cursor:pointer}
+    .gc-dots .gc-dot:hover{stroke:#2b2725;stroke-width:2}
+    .gc-cols{display:flex;align-items:flex-end;gap:4px;height:210px;padding-top:.4rem;border-bottom:1px solid var(--line)}
+    .gc-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+    .gc-col__b{display:flex;flex-direction:column;justify-content:flex-end;width:100%;max-width:26px;height:170px}
+    .gc-col__b span{display:block;width:100%;border-radius:3px 3px 0 0;flex:none}
+    .gc-col__b span + span{margin-top:2px;border-radius:0}
+    .gc-col__n{font-style:normal;font-size:.74rem;color:#4a4442;text-align:center;margin-bottom:.15rem;font-variant-numeric:tabular-nums}
+    .gc-col__x{font-size:.68rem;color:#8b8280;margin-top:.25rem;text-align:center;line-height:1.15;min-height:2.2em}
+    .gc-col:hover .gc-col__b{outline:2px solid rgba(79,157,146,.35);outline-offset:1px}
+    .gc-figimg{display:block;width:100%;height:auto;border-radius:var(--radius-md);border:1px solid var(--line-soft);background:#fff}
   </style>
 </head>
 <body>
@@ -118,7 +149,8 @@
           경기도 건설본부 3개 과(건축시설과·도로건설과·북부도로과)의 <strong>사업관리카드</strong>와
           경기도 건설기술심의위원회 <strong>설계적정성 심의목록(2025~2026)</strong>을 하나로 묶었습니다.
           118건 가운데 두 자료에 함께 오른 4건을 합쳐 <strong>114건</strong>입니다.
-          지도는 사업의 시점·종점과 대상지를 놓은 것이고, 아래 통계는 분야·공정·사업비 규모·시군별로 나눠 봅니다.
+          공공공사를 <strong>4개 대분류·16개 중분류</strong>로 묶고(교통·공공건축·상하수도·하천·재해),
+          지도와 통계로 유형·공정·사업 방식·규모·지역을 나눠 봅니다.
         </p>
         <p class="fb-crumb" style="margin-top:1.2rem">
           <a class="btn btn--ghost" href="pictures.html?cat=industry">← 산업 목록으로</a>
@@ -135,7 +167,8 @@
           </div>
           <p class="fb-fig__desc">
             <strong>선</strong>은 도로사업의 시점과 종점을 이은 것(실제 노선이 아니라 두 끝의 연결)이고,
-            <strong>도형</strong>은 건축·상하수도·하천 사업의 대상지입니다. 굵기와 크기가 사업비입니다.
+            <strong>도형</strong>은 공공건축(●)·상하수도(■)·하천·재해(▲) 사업의 대상지, ★은 철도입니다. 굵기와 크기가 사업비입니다.
+            <strong>중분류</strong> 목록에서 유형 하나만 골라 볼 수 있습니다.
             바탕은 시군별 사업비·사업 수, 또는 사업이 놓인 읍면동으로 바꿔 칠할 수 있습니다.
             점이나 선에 마우스를 올리면 이름이, 누르면 사업 내용이 나옵니다.
           </p>
@@ -150,22 +183,58 @@
           </div>
         </section>
 
-        <!-- ② 분야·공정 -->
+        <!-- ② 유형별로 묶어 보기 -->
         <section class="fb-fig" id="fig2">
           <div class="fb-fig__head">
             <span class="fb-fig__no">②</span>
-            <h2>무엇을, 어느 단계에서 — 분야와 공정</h2>
+            <h2>유형별로 묶어 보기 — 4개 대분류 · 16개 중분류</h2>
+            <span class="fb-fig__src">칸을 누르면 지도 ①이 그 유형만 보여 줍니다</span>
+          </div>
+          <p class="fb-fig__desc">
+            시설의 기능으로 <strong>교통 · 공공건축 · 상하수도 · 하천·재해</strong>로 나누고, 그 안을 16개 중분류로 묶었습니다.
+            국가지원지방도 건설과 지방도 확포장·개설 두 유형이 사업비의 약 60%를 차지합니다.
+            사업 방식은 사업규모·사업명을 기준으로 <strong>신설·신축 / 확장·증설 / 개량·정비</strong>로 나눴습니다.
+          </p>
+          <div class="fb-card">
+            <div class="gc-card-h"><h3>유형 지도(트리맵)</h3>
+              <div class="gc-seg" role="group" aria-label="트리맵 면적 기준">
+                <button type="button" class="on" data-tm="cost">사업비</button><button type="button" data-tm="n">사업 수</button>
+              </div>
+            </div>
+            <p class="fb-sub">면적 = 사업비(또는 사업 수) · 굵은 흰 선 = 대분류 경계</p>
+            <div class="gc-keys" id="gc-tree-keys"></div>
+            <div class="gc-tree" id="gc-tree"></div>
+          </div>
+          <div style="display:grid;gap:1rem;margin-top:1rem">
+            <div class="fb-card">
+              <h3>유형 × 공정 단계 · 사업 방식</h3>
+              <p class="fb-sub">칸 = 사업 수 · 진할수록 많음(공정은 파랑, 사업 방식은 갈색) · 줄을 누르면 지도로</p>
+              <div style="overflow-x:auto"><table class="gc-matrix" id="gc-matrix"></table></div>
+            </div>
+            <div class="fb-card">
+              <h3>유형별 사업비 분포 — 점 하나가 사업 1건</h3>
+              <p class="fb-sub">가로축 로그 눈금(억원) · 같은 유형 안에서도 규모 차이가 큽니다</p>
+              <div class="gc-dots" id="gc-dots"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ③ 대분류·공정 -->
+        <section class="fb-fig" id="fig3">
+          <div class="fb-fig__head">
+            <span class="fb-fig__no">③</span>
+            <h2>무엇을, 어느 단계에서 — 대분류와 공정</h2>
             <span class="fb-fig__src">114건 · 사업비 백만원 → 억원 환산</span>
           </div>
           <p class="fb-fig__desc">
-            사업 수로는 도로가 절반이지만, 사업비로 보면 도로가 60%를 넘습니다.
+            사업 수로는 교통이 절반이지만, 사업비로 보면 교통이 64%를 넘습니다.
             공정은 원고의 분류(사업관리카드 추진현황 기준)를 따랐고, 설계적정성 심의 대상은 심의 시점에
-            기본·실시설계 단계이므로 모두 <strong>설계</strong>로 넣었습니다.
+            기본·실시설계 단계이므로 모두 <strong>설계</strong>로 넣었습니다. 상하수도·하천·재해 31건은 모두 설계 단계입니다.
           </p>
           <div class="gc-grid2">
             <div class="fb-card">
-              <div class="gc-card-h"><h3>분야별</h3>
-                <div class="gc-seg" role="group" aria-label="분야별 막대 기준">
+              <div class="gc-card-h"><h3>대분류별</h3>
+                <div class="gc-seg" role="group" aria-label="대분류별 막대 기준">
                   <button type="button" class="on" data-fm="n">사업 수</button><button type="button" data-fm="cost">사업비</button>
                 </div>
               </div>
@@ -181,17 +250,17 @@
           </div>
         </section>
 
-        <!-- ③ 규모·권역 -->
-        <section class="fb-fig" id="fig3">
+        <!-- ④ 규모·권역·발주 주체 -->
+        <section class="fb-fig" id="fig4">
           <div class="fb-fig__head">
-            <span class="fb-fig__no">③</span>
-            <h2>얼마나 큰 사업인가 — 사업비 규모와 남·북부</h2>
+            <span class="fb-fig__no">④</span>
+            <h2>얼마나 크고, 어디서, 누가 — 규모 · 남·북부 · 발주 주체</h2>
             <span class="fb-fig__src" id="gc-size-src">—</span>
           </div>
-          <div class="gc-grid2">
+          <div class="gc-grid3">
             <div class="fb-card">
               <h3>사업비 규모별 사업 수</h3>
-              <p class="fb-sub">막대 안의 색은 분야 · 오른쪽은 건수(사업비 비중)</p>
+              <p class="fb-sub">막대 안의 색은 대분류 · 오른쪽은 건수(사업비 비중)</p>
               <div class="gc-keys" id="gc-size-keys"></div>
               <div class="gc-bars" id="gc-size"></div>
             </div>
@@ -202,13 +271,19 @@
               <div class="gc-bars" id="gc-region"></div>
               <dl class="fb-meta" id="gc-reg-meta"></dl>
             </div>
+            <div class="fb-card">
+              <h3>발주 주체</h3>
+              <p class="fb-sub">건설본부는 교통·건축, 시·군은 상하수도·하천·건축</p>
+              <div class="gc-keys" id="gc-ord-keys"></div>
+              <div class="gc-bars" id="gc-ord"></div>
+            </div>
           </div>
         </section>
 
-        <!-- ④ 시군별 -->
-        <section class="fb-fig" id="fig4">
+        <!-- ⑤ 시군별 -->
+        <section class="fb-fig" id="fig5">
           <div class="fb-fig__head">
-            <span class="fb-fig__no">④</span>
+            <span class="fb-fig__no">⑤</span>
             <h2>시군별 — 사업이 몰린 곳</h2>
             <span class="fb-fig__src" id="gc-sg-src">—</span>
           </div>
@@ -223,7 +298,7 @@
                   <button type="button" class="on" data-sm="cost">사업비</button><button type="button" data-sm="n">사업 수</button>
                 </div>
               </div>
-              <p class="fb-sub">막대 안의 색은 분야 구성(사업비 기준이면 분야별 사업비, 사업 수 기준이면 분야별 건수)</p>
+              <p class="fb-sub">막대 안의 색은 대분류 구성(사업비 기준이면 사업비, 사업 수 기준이면 건수)</p>
               <div class="gc-keys" id="gc-sg-keys"></div>
               <div class="gc-bars" id="gc-sg"></div>
             </div>
@@ -236,10 +311,10 @@
                     <th scope="col"><button type="button" class="fb-sort" data-k="sg">시군 <span class="fb-sort__a"></span></button></th>
                     <th scope="col"><button type="button" class="fb-sort" data-k="n">사업 <span class="fb-sort__a"></span></button></th>
                     <th scope="col"><button type="button" class="fb-sort" data-k="cost">사업비(억) <span class="fb-sort__a"></span></button></th>
-                    <th scope="col"><button type="button" class="fb-sort" data-k="road">도로 <span class="fb-sort__a"></span></button></th>
-                    <th scope="col"><button type="button" class="fb-sort" data-k="bld">건축 <span class="fb-sort__a"></span></button></th>
-                    <th scope="col"><button type="button" class="fb-sort" data-k="water">상하수도 <span class="fb-sort__a"></span></button></th>
-                    <th scope="col"><button type="button" class="fb-sort" data-k="river">하천 <span class="fb-sort__a"></span></button></th>
+                    <th scope="col"><button type="button" class="fb-sort" data-k="tr">교통 <span class="fb-sort__a"></span></button></th>
+                    <th scope="col"><button type="button" class="fb-sort" data-k="bd">공공건축 <span class="fb-sort__a"></span></button></th>
+                    <th scope="col"><button type="button" class="fb-sort" data-k="wt">상하수도 <span class="fb-sort__a"></span></button></th>
+                    <th scope="col"><button type="button" class="fb-sort" data-k="rv">하천·재해 <span class="fb-sort__a"></span></button></th>
                   </tr></thead>
                   <tbody id="gc-sg-table"></tbody>
                 </table>
@@ -248,17 +323,51 @@
           </div>
         </section>
 
-        <!-- ⑤ 사업 목록 -->
-        <section class="fb-fig" id="fig5">
+        <!-- ⑥ 설계적정성 심의 -->
+        <section class="fb-fig" id="fig6">
           <div class="fb-fig__head">
-            <span class="fb-fig__no">⑤</span>
+            <span class="fb-fig__no">⑥</span>
+            <h2>설계적정성 심의 — 월별 건수와 결과</h2>
+            <span class="fb-fig__src" id="gc-rev-src">—</span>
+          </div>
+          <p class="fb-fig__desc">경기도 건설기술심의위원회 설계적정성 심의(2025~2026) 52건입니다. 대부분 <strong>조건부채택</strong>으로, 설계 단계의 보완·검토 수요가 늘 생깁니다. 막대에 마우스를 올리면 그달 심의 사업이 나옵니다.</p>
+          <div class="fb-card">
+            <div class="gc-keys" id="gc-rev-keys"></div>
+            <div class="gc-cols" id="gc-rev"></div>
+          </div>
+        </section>
+
+        <!-- ⑦ 유형별·공정별 분포 지도 (보고서 그림) -->
+        <section class="fb-fig" id="fig7">
+          <div class="fb-fig__head">
+            <span class="fb-fig__no">⑦</span>
+            <h2>나눠 그린 지도 — 유형별 · 공정별 · 읍면동</h2>
+            <span class="fb-fig__src">원고 4장 3절 그림</span>
+          </div>
+          <p class="fb-fig__desc">같은 자료를 대분류마다, 공정 단계마다 따로 그린 지도입니다. 경계는 1.GIS 시도·시군구·읍면동 SHP입니다.</p>
+          <div class="gc-grid2">
+            <figure class="fb-card" style="margin:0"><h3>대분류별 분포 — 안의 색은 중분류</h3>
+              <img class="gc-figimg" src="assets/img/construction/g06_map_by_type.png" alt="교통, 공공건축, 상하수도, 하천·재해 네 칸으로 나눠 중분류별 색으로 사업을 표시한 경기도 지도" loading="lazy"></figure>
+            <div style="display:grid;gap:1rem">
+              <figure class="fb-card" style="margin:0"><h3>공정 단계별 분포</h3>
+                <img class="gc-figimg" src="assets/img/construction/g07_map_by_phase.png" alt="설계, 조달, 시공 세 칸으로 나눠 사업 위치를 표시한 경기도 지도" loading="lazy"></figure>
+              <figure class="fb-card" style="margin:0"><h3>시군별 사업비 · 사업 수</h3>
+                <img class="gc-figimg" src="assets/img/construction/g08_choro.png" alt="시군별 사업비와 사업 수를 파랑 단계로 칠한 경기도 지도 두 장" loading="lazy"></figure>
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑧ 사업 목록 -->
+        <section class="fb-fig" id="fig8">
+          <div class="fb-fig__head">
+            <span class="fb-fig__no">⑧</span>
             <h2>사업 목록 114건</h2>
             <span class="fb-fig__src" id="gc-list-src">—</span>
           </div>
-          <p class="fb-fig__desc">줄을 누르면 지도 ①이 그 사업으로 옮겨 갑니다. 위 지도의 분야·자료·공정 거르기가 이 목록에도 그대로 걸립니다.</p>
+          <p class="fb-fig__desc">줄을 누르면 지도 ①이 그 사업으로 옮겨 갑니다. 위 지도의 유형·중분류·자료·공정 거르기가 이 목록에도 그대로 걸립니다.</p>
           <div class="gc-find">
             <label><span aria-hidden="true" style="color:#c3bcb8">⌕</span>
-              <input type="search" id="gc-q" placeholder="사업명 · 시군 · 노선 · 부서로 찾기 (예: 국지도, 김포, 하수)" autocomplete="off"></label>
+              <input type="search" id="gc-q" placeholder="사업명 · 시군 · 노선 · 유형 · 부서로 찾기 (예: 국지도, 김포, 하수관로, 리모델링)" autocomplete="off"></label>
             <span class="fb-fig__src" id="gc-q-n"></span>
           </div>
           <div class="gc-list">
@@ -266,7 +375,8 @@
               <thead><tr>
                 <th scope="col"><button type="button" class="fb-sort" data-l="id">번호 <span class="fb-sort__a"></span></button></th>
                 <th scope="col"><button type="button" class="fb-sort" data-l="name">사업명 <span class="fb-sort__a"></span></button></th>
-                <th scope="col"><button type="button" class="fb-sort" data-l="field">분야 <span class="fb-sort__a"></span></button></th>
+                <th scope="col"><button type="button" class="fb-sort" data-l="type">유형 <span class="fb-sort__a"></span></button></th>
+                <th scope="col"><button type="button" class="fb-sort" data-l="mode">사업 방식 <span class="fb-sort__a"></span></button></th>
                 <th scope="col"><button type="button" class="fb-sort" data-l="sg">시군 <span class="fb-sort__a"></span></button></th>
                 <th scope="col" style="text-align:right"><button type="button" class="fb-sort" data-l="cost">사업비(억) <span class="fb-sort__a"></span></button></th>
                 <th scope="col"><button type="button" class="fb-sort" data-l="phase">공정 <span class="fb-sort__a"></span></button></th>
@@ -277,9 +387,9 @@
           </div>
         </section>
 
-        <section class="fb-fig" id="fig6">
+        <section class="fb-fig" id="fig9">
           <div class="fb-fig__head">
-            <span class="fb-fig__no">⑥</span>
+            <span class="fb-fig__no">⑨</span>
             <h2>자료와 읽는 법</h2>
           </div>
           <div class="fb-card">
@@ -290,6 +400,7 @@
                   「경기도가 발주하거나 경기도 심의를 거친 공공 건설사업」으로 읽어 주십시오.</li>
               <li><b>위치</b> — 법정 리·동(또는 도로명) 단위 주소를 OpenStreetMap Nominatim으로 좌표화하고 읍면동 SHP와 대조했습니다.
                   「시군 일원」처럼 위치가 넓은 8곳은 시군 안쪽 대표점에 놓았습니다(팝업에 표시). 도로 선은 시점·종점의 직선 연결입니다.</li>
+              <li><b>유형</b> — 시설 기능으로 4개 대분류·16개 중분류를 나눴습니다. 사업 방식은 도로는 사업규모의 차로 계획(신설, 2→4차로 확장, 시설개량), 그 밖은 사업명(신축·설치 / 증축·증설·확충 / 리모델링·정비·개량·복원)으로 정했습니다. 차로 수만 적힌 국가지원지방도 건설은 신설로 봤습니다.</li>
               <li><b>공정</b> — 사업관리카드 사업은 원고의 분류를 따르되, 원고 본문과 표가 어긋난 4건(위험도로 3건 → 시공, 내방~연하 → 설계)은 본문과 카드 내용에 맞췄습니다.</li>
               <li><b>사업비</b> — 백만원 단위 원자료를 억원으로 나눠 보였습니다. 「억원」으로 적힌 2건(발산~수면 1,203억, 일죽~도계 122억)은 백만원으로 환산돼 있습니다.</li>
             </ul>
@@ -305,6 +416,6 @@
 
   <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
   <script src="assets/js/main.js?v=202612010800" defer></script>
-  <script src="assets/js/gg-construction.js?v=202612010800" defer></script>
+  <script src="assets/js/gg-construction.js?v=202612012130" defer></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ if errorlevel 1 (
   goto end
 )
 echo [1/3] 경기도 건설산업 화면·자료만 담습니다
-git add gg-construction.html assets/js/gg-construction.js "assets/data/construction" assets/img/gg-construction-card.jpg pictures.html assets/js/main.js deploy_construction.cmd
+git add gg-construction.html assets/js/gg-construction.js "assets/data/construction" "assets/img/construction" assets/img/gg-construction-card.jpg pictures.html assets/js/main.js deploy_construction.cmd
 git status --short
 git diff --cached --quiet
 if not errorlevel 1 (
@@ -18,7 +18,7 @@ if not errorlevel 1 (
   goto push
 )
 echo [2/3] 커밋
-git commit -m "DATA 산업: 경기도 건설산업 판 추가 (공공 건설사업 114건 분포 지도·통계, 1.GIS SHP 경계)"
+git commit -m "DATA 산업: 경기도 건설산업 판 (공공 건설사업 114건 유형 4·16 그루핑, 분포 지도·통계, 1.GIS SHP 경계)"
 :push
 echo [3/3] GitHub 으로 올립니다
 git push
