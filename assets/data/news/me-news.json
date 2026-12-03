@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01 18:59",
+ "updated": "2026-12-04 06:02",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -575,6 +575,15 @@
    "src": "기호일보",
    "s": "… 이기형 의원, 김대환 시 복지국장, 김범수 전 평택대 교수, 남지현 경기연구원 균형발전지원 센터장이 토론자로 나선다.",
    "role": "경기연구원 균형발전지원 센터장"
+  },
+  {
+   "t": "포천도시공사, ‘제1회 포천도시공사 발전포럼 2024’ 성료",
+   "u": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5Fc2tGNTZOQzliejM3akxGY1RjREYwam1ERk92MUxmMFZVenYtaDFwQlNnRy16dGZLZXZIaFBBOTRXalROTERPRzllMHpaUmhNVGYzWG1CeGZDeWs5Y2E1YjctV0p0cDDSAWtBVV95cUxOY3RRQk1pMU53X2tzSlJGUlozWDA3cm1HZmM4UEcwNEhrNkJOdVc1eV9LbUdjdVI0OUxqQWRMTFlXUm9NOC1GdWVuMjhQLWFITXUyXzVnWDhZMzdtTzVscUR1dkxqa2JMSUlBMA?oc=5",
+   "d": "2024-10-16",
+   "src": "전국도민일보",
+   "s": "",
+   "role": "경기연구원 남지현",
+   "via": "구글뉴스"
   },
   {
    "t": "경기부진에 준공 후 미분양 속출… '잠재적 빈집' 쌓인다 [경기도 빈집 리포트·(1)]",
