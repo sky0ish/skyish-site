@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04 06:02",
+ "updated": "2026-12-05 11:57",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -789,6 +789,15 @@
    "u": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5MNFVlbnh5dXNYb0dlTmxnYkZVUHBRdXdVNDl0Y3JwSHFjaUt1M3V4Q245SzN0dnp6YV9NWXphNmExbjdpOU5rM1d4cDJhb0lYVExSWXNTaDg4Zzl6aFFvTHpmRXRLR2JKV2c?oc=5",
    "d": "2024-07-05",
    "src": "부천포커스",
+   "s": "",
+   "role": "경기연구원 남지현",
+   "via": "구글뉴스"
+  },
+  {
+   "t": "경기도, 반지하주택 문제 해결 위한 국회토론회. 국회의원 7명과 공동 개최",
+   "u": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1ZdUZ3ZVVnNGNhRWtXSXBNX1RoUkRvRFpIVDdVOG9YaGlHWWwwZjZsMTA3TlBuOFNUdGVIXzBKWFRrVXE0TnA3dW5yVXBSOEZRSTM4ZU5JNWJMTHBwUUxwd3Ric1c1dw?oc=5",
+   "d": "2024-07-05",
+   "src": "화성저널",
    "s": "",
    "role": "경기연구원 남지현",
    "via": "구글뉴스"
