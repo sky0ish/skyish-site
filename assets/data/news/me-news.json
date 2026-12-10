@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09 14:56",
+ "updated": "2026-12-10 18:47",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -1133,6 +1133,15 @@
    "src": "인천투데이",
    "s": "",
    "role": "남지현 연구위원",
+   "via": "구글뉴스"
+  },
+  {
+   "t": "경기도-도의회, 지역 특성 고려 ‘생활SOC 사업’ 논의",
+   "u": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9Wb2ZhSnVnNWFoRUJITjg5UlNyTk10YlJ0MFhONlVLOTRHRE5odHFseEJia2lXMUVTczdzZ244SXVPaWExd0VYRzlkbjRuVEw5dHYxaGFnalRhRzZkLUQ4dnF2cTBUa3JXSmlQX01R?oc=5",
+   "d": "2019-04-03",
+   "src": "포커스경제",
+   "s": "",
+   "role": "경기연구원 남지현",
    "via": "구글뉴스"
   },
   {
