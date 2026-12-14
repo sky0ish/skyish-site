@@ -313,6 +313,10 @@ html[data-theme="dark"] .hint button{background:rgba(0,0,0,.15)}
 .leaflet-container{font-family:var(--sans);background:var(--ground)}
 .leaflet-tooltip.lt{background:var(--ink);color:var(--panel);border:0;border-radius:7px;font-weight:600;font-size:12px;padding:4px 9px;box-shadow:none}
 .leaflet-tooltip.lt::before{display:none}
+/* 역 이름표가 노선 이름표보다 앞에 — 노선 이름표는 진회색으로 커서 아래쪽에 */
+.leaflet-tooltip.lt.st{z-index:2}
+.leaflet-tooltip.lt.ln{z-index:1;background:#4a5058;color:#fff;font-weight:600}
+.tog[data-l="xp"]{grid-column:1/-1}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 80%,transparent)!important;color:var(--muted)!important;font-size:10.5px}
 .leaflet-control-attribution a{color:inherit!important}
 .leaflet-control-scale-line{background:color-mix(in srgb,var(--panel) 75%,transparent);border-color:var(--ink-2);color:var(--ink-2);font-size:10.5px}
@@ -465,6 +469,6 @@ html[data-theme="dark"] .hint button{background:rgba(0,0,0,.15)}
   </div>
 </div>
 <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
-<script src="assets/js/rail-map.js?v=202612150900"></script>
+<script src="assets/js/rail-map.js?v=202612150830"></script>
 </body>
 </html>

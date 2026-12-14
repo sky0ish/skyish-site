@@ -1072,7 +1072,7 @@
     return true;
   }
 
-  /* Real slippy map (Leaflet + OSM/Carto tiles) — zoom in to building level. */
+  /* Real slippy map (Leaflet + OSM tiles; CARTO now needs a key) — zoom in to building level. */
   function renderRealMap(container, cfg, color) {
     if (!container || !cfg || typeof L === "undefined") return false;
     var col = color || "#8c5cc8";
@@ -1086,9 +1086,9 @@
     var el2 = container.querySelector(".tmap__real");
 
     var map = L.map(el2, { scrollWheelZoom: true, zoomControl: true });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 20,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
 
     var pts = [];

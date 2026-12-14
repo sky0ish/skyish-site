@@ -73,6 +73,7 @@ var S = {
   lang: store("lang") || "ko",
   base: store("base") || null,
   dim: store("dim") != null ? store("dim") : 70,
+  xp: store("xp") != null ? store("xp") : true,
   train: store("train") != null ? store("train") : true,
   con: store("con") != null ? store("con") : true,
   old: store("old") != null ? store("old") : false,
@@ -83,8 +84,12 @@ var S = {
 };
 (store("hidden") || []).forEach(function (id) { S.hidden[id] = 1; });
 
+/* KTX(고속선)와 GTX는 맨 위 따로 한 층 — 굵게, 테두리를 둘러 다른 노선 위에 그린다 */
+function isX(L) { return L.k === "hsr" || /GTX/.test(L.n); }
+var GTX_C = "#9A6292";
 function lineOn(L) {
   if (S.hidden[L.id]) return false;
+  if (isX(L)) return S.xp;
   if (L.k === "hsr" || L.k === "train" || L.k === "freight") return S.train;
   if (L.k === "con" || L.k === "plan") return S.con;
   if (L.k === "old") return S.old;
@@ -151,10 +156,11 @@ function start(data) {
 
 /* ================================================================ 지도 */
 var BASES = {
-  voyager: { n: "지도", u: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", a: "© OpenStreetMap contributors © CARTO" },
-  light: { n: "회색", u: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", a: "© OpenStreetMap contributors © CARTO" },
-  dark: { n: "어둡게", u: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", a: "© OpenStreetMap contributors © CARTO" },
-  sat: { n: "위성", u: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", a: "Esri, Maxar, Earthstar Geographics" }
+  /* CARTO 타일이 2026년부터 키를 요구해서, 키 없이 쓸 수 있는 Esri 회색 캔버스와 OSM 기본 지도로 바꿈 */
+  voyager: { n: "지도", u: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", nz: 19, a: "© OpenStreetMap contributors" },
+  light: { n: "회색", u: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", nz: 16, a: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors" },
+  dark: { n: "어둡게", u: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", nz: 16, a: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors" },
+  sat: { n: "위성", u: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", nz: 18, a: "Esri, Maxar, Earthstar Geographics" }
 };
 var baseLayer = null;
 
@@ -167,18 +173,19 @@ function buildMap() {
   map.attributionControl.addAttribution("노선 © OpenStreetMap contributors · 역: 연구진 21레이어(2026.12) · 시간: KTDB GTFS(2025)");
   function pane(n, z) { var p = map.createPane(n); p.style.zIndex = z; return p; }
   pane("buffers", 380); pane("old", 395); pane("casing", 402); pane("train", 405); pane("con", 410); pane("metro", 420);
+  pane("xcasing", 428); pane("express", 430);
   pane("route", 440); pane("stations", 450); pane("tools", 460);
-  ["buffers", "old", "casing", "train", "con", "metro", "route", "tools"].forEach(function (p) {
-    renderers[p] = L.canvas({ pane: p, padding: .3, tolerance: p === "metro" || p === "train" || p === "con" ? 5 : 0 });
+  ["buffers", "old", "casing", "train", "con", "metro", "xcasing", "express", "route", "tools"].forEach(function (p) {
+    renderers[p] = L.canvas({ pane: p, padding: .3, tolerance: p === "metro" || p === "train" || p === "con" || p === "express" ? 5 : 0 });
   });
   setBase(S.base || (S.theme === "dark" ? "dark" : "light"));
 
   LINES.forEach(function (L) {
     if (L.k === "svc") return;
-    var pane = L.k === "old" ? "old" : (L.k === "con" || L.k === "plan") ? "con" : (L.k === "hsr" || L.k === "train" || L.k === "freight") ? "train" : "metro";
+    var pane = isX(L) ? "express" : L.k === "old" ? "old" : (L.k === "con" || L.k === "plan") ? "con" : (L.k === "hsr" || L.k === "train" || L.k === "freight") ? "train" : "metro";
     var p = L.polyline = polys[L.id] = L.polyline = L.pl = L.layer = L.poly = null;
     var pl = L.polyline = window.L.polyline(L.parts, { renderer: renderers[pane], interactive: true, lineCap: "round", lineJoin: "round", smoothFactor: 1 });
-    pl.bindTooltip("", { sticky: true, className: "lt", direction: "top", offset: [0, -8] });
+    pl.bindTooltip("", { sticky: true, className: "lt ln", direction: "bottom", offset: [0, 14] });
     pl.on("mouseover", function () { pl.setTooltipContent(esc(lineName(L)) + (L.note ? " · " + esc(L.note) : "")); });
     pl.on("click", function (e) {
       if (S.tool) return;
@@ -188,7 +195,7 @@ function buildMap() {
       if (s) selectStation(s.i, false); else selectLine(L.id, false);
     });
     polys[L.id] = pl;
-    if (pane === "metro") casings[L.id] = window.L.polyline(L.parts, { renderer: renderers.casing, interactive: false, lineCap: "round", lineJoin: "round" });
+    if (pane === "metro" || pane === "express") casings[L.id] = window.L.polyline(L.parts, { renderer: pane === "express" ? renderers.xcasing : renderers.casing, interactive: false, lineCap: "round", lineJoin: "round" });
   });
   stationLayer.addTo(map);
   map.on("zoomend", restyle);
@@ -205,7 +212,7 @@ function setBase(k) {
   if (baseLayer) map.removeLayer(baseLayer);
   baseLayer = null;
   if (BASES[k]) {
-    baseLayer = L.tileLayer(BASES[k].u, { subdomains: "abcd", maxZoom: 19, maxNativeZoom: k === "sat" ? 18 : 19, crossOrigin: "anonymous",
+    baseLayer = L.tileLayer(BASES[k].u, { maxZoom: 19, maxNativeZoom: BASES[k].nz, crossOrigin: "anonymous",
       attribution: BASES[k].a, detectRetina: false }).addTo(map);
     baseLayer.getContainer && setTimeout(applyDim, 0);
   }
@@ -228,11 +235,14 @@ function restyle() {
     if (L.k === "plan") { dash = "2 " + (4 * Math.max(1, ww / 2.5)); op = .85; }
     if (L.k === "old") { dash = "1 5"; op = .75; ww = Math.max(1.2, ww * .9); }
     if (L.k === "train" || L.k === "freight") op = .85;
+    var x = isX(L);
+    if (x) { ww = Math.max(2.6, w * 1.35); op = 1; if (/GTX/.test(L.n)) col = GTX_C;
+      if (L.k === "con" || L.k === "plan") dash = (7 * Math.max(1, ww / 3)) + " " + (5 * Math.max(1, ww / 3)); }
     if (sel && sel !== L.id) op = .12;
     if (routeLines && !routeLines[L.id]) op = Math.min(op, .14);
     if (sel === L.id) ww += 1.6;
     polys[L.id].setStyle({ color: col, weight: ww, opacity: op, dashArray: dash });
-    if (casings[L.id]) casings[L.id].setStyle({ color: casingC, weight: ww + 2.4, opacity: (sel && sel !== L.id) || (routeLines && !routeLines[L.id]) ? .12 : .95 });
+    if (casings[L.id]) casings[L.id].setStyle({ color: casingC, weight: ww + (x ? 3.4 : 2.4), opacity: (sel && sel !== L.id) || (routeLines && !routeLines[L.id]) ? .12 : .95 });
   });
   stationLayer.redraw();
   if (bufferLayer) styleBuffers();
@@ -365,7 +375,7 @@ function onMove(e) {
   var s = hitStation(e.containerPoint);
   map.getContainer().style.cursor = s ? "pointer" : "";
   if (s) {
-    if (!tip) tip = L.tooltip({ className: "lt", direction: "top", offset: [0, -10] });
+    if (!tip) tip = L.tooltip({ className: "lt st", direction: "top", offset: [0, -10] });
     tip.setLatLng(s.ll).setContent(esc(s.n) + (s.ops.length ? " · " + s.ops.filter(function (id) { return lineOn(LBY[id]); }).length + "개 노선" : (s.c ? " · " + esc(s.pl || "계획") : "")));
     if (!map.hasLayer(tip)) tip.addTo(map);
   } else if (tip && map.hasLayer(tip)) map.removeLayer(tip);
@@ -412,7 +422,8 @@ function toggleStBuf(i, r) {
 /* ================================================================ 왼쪽 판 */
 function groupsDef() {
   var g = [];
-  function add(key, title, fn) { var ls = LINES.filter(fn); if (ls.length) g.push({ key: key, t: title, lines: ls }); }
+  function add(key, title, fn) { var ls = LINES.filter(function (L) { return key === "xp" ? fn(L) : fn(L) && !isX(L); }); if (ls.length) g.push({ key: key, t: title, lines: ls }); }
+  add("xp", "KTX · GTX", function (L) { return isX(L) && L.k !== "svc"; });
   add("sd-m", "수도권 · 지하철", function (L) { return L.r === "수도권" && L.k === "metro"; });
   add("sd-x", "수도권 · 광역철도", function (L) { return L.r === "수도권" && L.k === "metro2"; });
   add("sd-l", "수도권 · 경전철", function (L) { return L.r === "수도권" && L.k === "light"; });
@@ -431,6 +442,7 @@ var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
 function swatch(kind) {
   var s = '<svg viewBox="0 0 26 10" aria-hidden="true">';
+  if (kind === "xp") s += '<path d="M1 2.8h24" stroke="#8B1E3F" stroke-width="2.8" stroke-linecap="round"/><path d="M1 7.2h24" stroke="#9A6292" stroke-width="2.8" stroke-linecap="round"/>';
   if (kind === "train") s += '<path d="M1 5h24" stroke="#4B5563" stroke-width="2.6" stroke-linecap="round"/><path d="M1 5h24" stroke="#8B1E3F" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 13 12 0"/>';
   if (kind === "con") s += '<path d="M1 5h24" stroke="#E0457B" stroke-width="2.6" stroke-dasharray="5 3.5"/>';
   if (kind === "old") s += '<path d="M1 5h24" stroke="#9CA3AF" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 4"/>';
@@ -446,7 +458,7 @@ function buildSide() {
   $("foot").innerHTML = '<details><summary>자료 출처와 기준일</summary><ul>' + M.src.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
     "</ul>OpenStreetMap 기준일 " + esc(M.osm) + " · 만든 날 " + esc(M.built) + ". 노선 길이는 정차역 사이 직선거리에 1.1을 곱한 어림값입니다.</details>";
   // 켜고 끄기
-  var LAY = [["train", "기차 노선"], ["con", "공사 중 · 계획"], ["old", "폐선"], ["labels", "역 이름"]];
+  var LAY = [["xp", "KTX · GTX 맨 위에 굵게"], ["train", "기차 노선"], ["con", "공사 중 · 계획"], ["old", "폐선"], ["labels", "역 이름"]];
   $("layers").innerHTML = LAY.map(function (x) { return '<button class="tog" data-l="' + x[0] + '" aria-pressed="' + (S[x[0]] ? "true" : "false") + '">' + swatch(x[0]) + x[1] + "</button>"; }).join("");
   $("layers").addEventListener("click", function (e) {
     var b = e.target.closest(".tog"); if (!b) return;
@@ -499,7 +511,7 @@ function buildSide() {
     $("shown").textContent = "노선 " + LINES.filter(function (L) { return L.k !== "svc"; }).length + "개 가운데 " + shown + "개 표시";
     [].forEach.call(document.querySelectorAll("#layers .tog"), function (b) { b.setAttribute("aria-pressed", S[b.dataset.l] ? "true" : "false"); });
   };
-  $("allOn").onclick = function () { S.hidden = {}; S.train = S.con = true; store("train", true); store("con", true); refreshVisibility(); };
+  $("allOn").onclick = function () { S.hidden = {}; S.xp = S.train = S.con = true; store("xp", true); store("train", true); store("con", true); refreshVisibility(); };
   $("allOff").onclick = function () { LINES.forEach(function (L) { if (L.k !== "svc") S.hidden[L.id] = 1; }); refreshVisibility(); };
   window._syncList();
 
@@ -566,6 +578,7 @@ function buildSide() {
   buildArea(); buildRoute(); buildTop();
 }
 function ensureMaster(L) {
+  if (isX(L)) { if (!S.xp) { S.xp = true; store("xp", true); } return; }
   if ((L.k === "hsr" || L.k === "train" || L.k === "freight") && !S.train) { S.train = true; store("train", true); }
   if ((L.k === "con" || L.k === "plan") && !S.con) { S.con = true; store("con", true); }
   if (L.k === "old" && !S.old) { S.old = true; store("old", true); }
@@ -1008,13 +1021,13 @@ function savePng() {
       });
       g.globalAlpha = 1;
     }
-    ["buffers", "old", "casing", "train", "con", "metro", "route", "stations", "tools"].forEach(function (p) {
+    ["buffers", "old", "casing", "train", "con", "metro", "xcasing", "express", "route", "stations", "tools"].forEach(function (p) {
       [].forEach.call(map.getPane(p).querySelectorAll("canvas"), function (c) {
         var q = c.getBoundingClientRect(); g.drawImage(c, q.left - r.left, q.top - r.top, q.width, q.height);
       });
     });
     g.font = "600 12px " + cssVar("--sans"); g.fillStyle = cssVar("--muted");
-    g.fillText("전국 철도 노선도 · skyish.kr · 노선 © OpenStreetMap contributors · 배경 © CARTO", 12, r.height - 12);
+    g.fillText("전국 철도 노선도 · skyish.kr · 노선 © OpenStreetMap contributors" + (S.dim > 0 && BASES[S.base] ? " · 배경 " + BASES[S.base].a : ""), 12, r.height - 12);
     cv.toBlob(function (b) {
       if (!b) { toast("그림을 만들지 못했습니다"); return; }
       var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "철도노선도_" + new Date().toISOString().slice(0, 10) + ".png";

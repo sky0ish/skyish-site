@@ -18,7 +18,7 @@ if not errorlevel 1 (
   goto sync
 )
 echo [2/4] 커밋
-git commit -m "DATA 역세권: 전국 철도 노선도와 역세권 화면(rail-map.html) 추가, DATA 목록에 역세권 갈래"
+git commit -m "철도 노선도: 배경지도 Esri 회색·OSM으로 교체(CARTO 키 요구), KTX·GTX 맨 위 층 분리, 역 이름표를 노선 이름표 앞으로 / 여행 지도 배경 OSM"
 :sync
 echo [3/4] GitHub 쪽 새 커밋(최신뉴스 자동 갱신)을 먼저 받아 맞춥니다
 git pull --rebase --autostash origin main
