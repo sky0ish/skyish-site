@@ -47,11 +47,20 @@
           </label>
         </div>
 
-        <!-- 갈래 : 산업 · 주택 · 도시쇠퇴 · 균형발전 · 중첩규제 · 기타 (main.js 가 개수와 함께 채웁니다) -->
+        <!-- 갈래 : 산업 · 주택 · 도시쇠퇴 · 균형발전 · 역세권 · 중첩규제 · 기타 (main.js 가 개수와 함께 채웁니다) -->
         <nav class="archcats" id="archive-cats" aria-label="분석 갈래"></nav>
         <p class="archive-summary" id="archive-summary"></p>
 
         <div class="mapcards" id="mapcards">
+
+          <a class="mapcard reveal" href="rail-map.html" data-cat="station"
+             data-title="역세권 철도 노선도 전국 지하철 전철 기차 KTX SRT GTX 광역철도 경전철 역 환승역 길찾기 500m 1km 위계 공사 계획 노선 철도맘 station rail">
+            <img src="assets/img/rail-map-card.jpg"
+                 alt="수도권 도시철도·광역철도 노선을 노선색으로 그리고 역을 흰 점으로 표시한 어두운 바탕의 노선도">
+            <span class="mapcard__by">Jeehyun NAM</span>
+            <span class="mapcard__title">[전국 철도 노선도와 역세권]</span>
+            <span class="mapcard__foot">노선 73 · 역 1,233 · 역세권 500m/1km</span>
+          </a>
 
           <a class="mapcard reveal" href="gg-construction.html" data-cat="industry"
              data-title="경기도 건설산업 공공 건설사업 건설본부 사업관리카드 설계적정성 심의 국지도 지방도 도로 건축 상하수도 하천 공정 콘테크 construction 산업">
@@ -63,12 +72,12 @@
           </a>
 
           <a class="mapcard reveal" href="balanced-dmz.html" data-cat="balanced"
-             data-title="균형발전 경기 강원 DMZ 접경권 초광역 지방소멸대응기금 특수상황지역 접경권발전지원 앵커기업 특산물 군납 푸드테크 K-뷰티 balanced">
+             data-title="균형발전 경기 강원 DMZ 접경권 초광역 지방소멸대응기금 특수상황지역 접경권발전지원 앵커기업 특산물 군납 푸드테크 K-뷰티 지오코딩 스크린 벨트 철도 역세권 최종보고서 balanced">
             <img src="assets/img/balanced-dmz-card.jpg"
                  alt="경기·강원 접경 15개 시군 위에 앵커기업과 경기–강원 5대 벨트를 그린 지도">
             <span class="mapcard__by">Jeehyun NAM</span>
             <span class="mapcard__title">[경기·강원 DMZ 접경권 균형발전]</span>
-            <span class="mapcard__foot">지도 7 · 차트 3 · 표 6</span>
+            <span class="mapcard__foot">지도 20 · 차트 3 · 표 7</span>
           </a>
 
           <a class="mapcard reveal" href="defense-cluster.html" data-cat="industry"
@@ -106,7 +115,7 @@
           ✎ 새 분석물은 <code>pictures.html</code> 의 <code>.mapcards</code> 안에
           <code>&lt;a class="mapcard" data-cat="…"&gt;</code> 한 덩어리를 추가하면 목록에 붙습니다.
           <code>data-cat</code> 은 <code>industry</code>(산업) · <code>housing</code>(주택) ·
-          <code>decline</code>(도시쇠퇴) · <code>balanced</code>(균형발전) · <code>regulation</code>(중첩규제) · <code>etc</code>(기타) 중 하나이며, 없으면 기타로 들어갑니다.
+          <code>decline</code>(도시쇠퇴) · <code>balanced</code>(균형발전) · <code>station</code>(역세권) · <code>regulation</code>(중첩규제) · <code>etc</code>(기타) 중 하나이며, 없으면 기타로 들어갑니다.
           지도·차트가 들어가는 글은 별도 페이지를 만들어 카드에 링크를 겁니다.
         </p>
       </div>
@@ -114,6 +123,6 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="assets/js/main.js?v=202610152100" defer></script>
+  <script src="assets/js/main.js?v=202612150900" defer></script>
 </body>
 </html>

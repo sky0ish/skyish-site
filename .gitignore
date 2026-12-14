@@ -161,3 +161,11 @@ _facetest.html
 # 장보기 — 영수증·사진·요리 PDF (개인 자료, 올리지 않음)
 /10.장보기/
 tools/architects/cache.json
+
+# 연구 자료 보관함 (GPKG·GTFS 원본 등 수백 MB) — 화면은 assets/data/ 의 정리본만 씁니다 (2026-12-15)
+/0.Data/
+tools/rail2/raw/
+tools/rail2/out/
+tools/rail2/src/
+# 철도 노선도 자료는 Supabase 비공개 보관함(analysis/rail/kr-rail.json)에 둡니다 — 공개 저장소에는 올리지 않습니다
+assets/data/rail/

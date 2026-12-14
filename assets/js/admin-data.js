@@ -1,7 +1,7 @@
 /* =============================================================
    분석 자료 올리기 — admin/data.html
 
-   방산·침수 화면이 읽는 자료는 깃헙이 아니라 Supabase 의 **비공개 보관함**
+   방산·침수·철도 노선도 화면이 읽는 자료는 깃헙이 아니라 Supabase 의 **비공개 보관함**
    (analysis) 에 있습니다. 여태는 Supabase 화면에 들어가 폴더를 찾아 끌어다
    놓으셔야 했는데, 그러다 보니 폴더 밖에 올라가거나(analysis/companies.json)
    덮어쓰기가 안 되어 옛 파일이 그대로 남는 일(network (1).json)이 있었습니다.
@@ -25,6 +25,7 @@ const WHERE = {
   "companies-edits.json": { dir: "defense", what: "방산 — 화면에서 손으로 고친 것" },
   "complexes.json":  { dir: "defense", what: "방산 — 경기도 산업단지 157곳 (① 별 표시)" },
   "flood.json":     { dir: "flood",   what: "침수 — 지하공간 자료" },
+  "kr-rail.json":   { dir: "rail",    what: "역세권 — 전국 철도 노선도와 역세권 (rail-map.html)" },
 };
 const DIRS = [...new Set(Object.values(WHERE).map((x) => x.dir))];
 
