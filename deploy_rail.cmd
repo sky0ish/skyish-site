@@ -10,7 +10,7 @@ if errorlevel 1 (
   goto end
 )
 echo [1/4] 노선도 화면 · DATA 목록(역세권 갈래) · 자료 올리기 화면만 담습니다 (자료는 비공개 보관함)
-git add .gitignore rail-map.html pictures.html assets/js/rail-map.js assets/js/main.js assets/img/rail-map-card.jpg assets/js/admin-data.js admin/data.html tools/rail2/README.md tools/rail2/osm_1_relations.py tools/rail2/osm_2_geometry.py tools/rail2/gtfs_rail_agg.py tools/rail2/build_rail_map.py deploy_rail.cmd
+git add .gitignore rail-map.html pictures.html assets/js/rail-map.js assets/js/main.js assets/img/rail-map-card.jpg assets/js/admin-data.js admin/data.html tools/rail2/README.md tools/rail2/osm_1_relations.py tools/rail2/osm_2_geometry.py tools/rail2/gtfs_rail_agg.py tools/rail2/build_rail_map.py tools/rail2/fix_stations.py tools/rail2/add_idea_lines.py deploy_rail.cmd
 git status --short rail-map.html pictures.html assets/js/rail-map.js assets/js/main.js assets/js/admin-data.js admin/data.html assets/img/rail-map-card.jpg tools/rail2 deploy_rail.cmd
 git diff --cached --quiet
 if not errorlevel 1 (
@@ -18,7 +18,7 @@ if not errorlevel 1 (
   goto sync
 )
 echo [2/4] 커밋
-git commit -m "철도 노선도: 배경지도 Esri 회색·OSM으로 교체(CARTO 키 요구), KTX·GTX 맨 위 층 분리, 역 이름표를 노선 이름표 앞으로 / 여행 지도 배경 OSM"
+git commit -m "철도 노선도: 발표·구상 노선(GTX-D·E·F, 2호선 신정지선 김포 연장) 층 추가, 역명 변경 5곳·동해선 좌천·정차 순서 보정, 판교역 같은 역 이름 검색"
 :sync
 echo [3/4] GitHub 쪽 새 커밋(최신뉴스 자동 갱신)을 먼저 받아 맞춥니다
 git pull --rebase --autostash origin main

@@ -27,7 +27,12 @@ python tools/rail2/osm_1_relations.py  tools/rail2/src/south-korea-261128.osm.pb
 python tools/rail2/osm_2_geometry.py   tools/rail2/src/south-korea-261128.osm.pbf
 python tools/rail2/gtfs_rail_agg.py    "0.Data/역정보/KTDB 철도링크/대중교통GTFS(2025년 기준)_261027.zip"  tools/rail2/raw/gtfs_rail_agg.json
 python tools/rail2/build_rail_map.py
+python tools/rail2/fix_stations.py   tools/rail2/out/kr-rail.json tools/rail2/out/kr-rail.json
+python tools/rail2/add_idea_lines.py tools/rail2/out/kr-rail.json tools/rail2/out/kr-rail.json
 ```
+
+- `fix_stations.py` : 2026.12.15 점검 보정 — 역명 변경 5곳(당고개→불암산, 뚝섬유원지→자양, 대공원→수성알파시티, 운동장·송담대→용인중앙시장, 신길온천→능길), 동해선 좌천 추가, GTX-A 성남·대경선 북삼·영동선 강릉 정차 순서.
+- `add_idea_lines.py` : 발표·구상 노선(GTX-D·E·F 1·2단계, 2호선 신정지선 김포 연장). 근거는 국토부 「교통 분야 3대 혁신 전략」(2024.1.25)과 「제5차 국가철도망 구축계획(안)」 공청회(2026.12.4). 정해지지 않은 역은 지구 중심 어림 좌표이고, 선형은 기존 선로를 따르거나 직선인 개념도입니다. 예전 화면 코드와도 깨지지 않게 `k:"plan"` + `idea:1` 로 넣습니다.
 
 만든 `tools/rail2/out/kr-rail.json` 을 **admin/data.html** (분석 자료 올리기)에 끌어다 놓으면 `rail/` 폴더에 덮어씁니다.
 
@@ -44,4 +49,4 @@ python tools/rail2/build_rail_map.py
 
 ## 출처 표기
 
-노선 © OpenStreetMap contributors (ODbL) · 배경 지도 © CARTO · 역 : 연구진 21레이어(2026.12) · 시간 : KTDB 대중교통 GTFS(2025).
+노선 © OpenStreetMap contributors (ODbL) · 배경 지도 © Esri / © OpenStreetMap (2026.12부터 CARTO 는 키를 요구해 뺐음) · 역 : 연구진 21레이어(2026.12) · 시간 : KTDB 대중교통 GTFS(2025).

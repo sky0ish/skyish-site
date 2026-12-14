@@ -74,6 +74,7 @@ var S = {
   base: store("base") || null,
   dim: store("dim") != null ? store("dim") : 70,
   xp: store("xp") != null ? store("xp") : true,
+  idea: store("idea") != null ? store("idea") : true,
   train: store("train") != null ? store("train") : true,
   con: store("con") != null ? store("con") : true,
   old: store("old") != null ? store("old") : false,
@@ -85,10 +86,13 @@ var S = {
 (store("hidden") || []).forEach(function (id) { S.hidden[id] = 1; });
 
 /* KTX(고속선)와 GTX는 맨 위 따로 한 층 — 굵게, 테두리를 둘러 다른 노선 위에 그린다 */
-function isX(L) { return L.k === "hsr" || /GTX/.test(L.n); }
+function isX(L) { return !L.idea && (L.k === "hsr" || /GTX/.test(L.n)); }
+/* 발표·구상 노선(GTX-D·E·F, 2호선 김포 연장) — 데이터에서는 k:"plan" + idea:1, 화면에서는 따로 한 층 */
+var IDEA_DARK = { GXD2: "#B8128A", GXF2: "#2E9440" };
 var GTX_C = "#9A6292";
 function lineOn(L) {
   if (S.hidden[L.id]) return false;
+  if (L.idea) return S.idea;
   if (isX(L)) return S.xp;
   if (L.k === "hsr" || L.k === "train" || L.k === "freight") return S.train;
   if (L.k === "con" || L.k === "plan") return S.con;
@@ -135,9 +139,10 @@ function start(data) {
   });
   ST.forEach(function (s, i) {
     s.i = i; s.ll = [s.a, s.o];
-    s.key = (s.n + " " + (s.en || "")).toLowerCase();
+    s.key = (s.n + " " + (s.en || "") + " " + (s.old || "")).toLowerCase();
     s.cho = chosung(s.n.replace(/\(.*\)$/, ""));
     s.ops = s.L.filter(function (id) { return operating(LBY[id]); });
+    if (s.idea) { var lid = s.L.filter(function (id) { return !LBY[id].st2; })[0] || s.L[0]; s.ic = IDEA_DARK[lid] || LBY[lid].c; }
   });
   var byBase = {};
   ST.forEach(function (s) { if (!s.c) (byBase[s.n.replace(/\(.*\)$/, "")] = byBase[s.n.replace(/\(.*\)$/, "")] || []).push(s); });
@@ -173,16 +178,16 @@ function buildMap() {
   map.attributionControl.addAttribution("노선 © OpenStreetMap contributors · 역: 연구진 21레이어(2026.12) · 시간: KTDB GTFS(2025)");
   function pane(n, z) { var p = map.createPane(n); p.style.zIndex = z; return p; }
   pane("buffers", 380); pane("old", 395); pane("casing", 402); pane("train", 405); pane("con", 410); pane("metro", 420);
-  pane("xcasing", 428); pane("express", 430);
+  pane("icasing", 424); pane("idea", 425); pane("xcasing", 428); pane("express", 430);
   pane("route", 440); pane("stations", 450); pane("tools", 460);
-  ["buffers", "old", "casing", "train", "con", "metro", "xcasing", "express", "route", "tools"].forEach(function (p) {
-    renderers[p] = L.canvas({ pane: p, padding: .3, tolerance: p === "metro" || p === "train" || p === "con" || p === "express" ? 5 : 0 });
+  ["buffers", "old", "casing", "train", "con", "metro", "icasing", "idea", "xcasing", "express", "route", "tools"].forEach(function (p) {
+    renderers[p] = L.canvas({ pane: p, padding: .3, tolerance: p === "metro" || p === "train" || p === "con" || p === "idea" || p === "express" ? 5 : 0 });
   });
   setBase(S.base || (S.theme === "dark" ? "dark" : "light"));
 
   LINES.forEach(function (L) {
     if (L.k === "svc") return;
-    var pane = isX(L) ? "express" : L.k === "old" ? "old" : (L.k === "con" || L.k === "plan") ? "con" : (L.k === "hsr" || L.k === "train" || L.k === "freight") ? "train" : "metro";
+    var pane = L.idea ? "idea" : isX(L) ? "express" : L.k === "old" ? "old" : (L.k === "con" || L.k === "plan") ? "con" : (L.k === "hsr" || L.k === "train" || L.k === "freight") ? "train" : "metro";
     var p = L.polyline = polys[L.id] = L.polyline = L.pl = L.layer = L.poly = null;
     var pl = L.polyline = window.L.polyline(L.parts, { renderer: renderers[pane], interactive: true, lineCap: "round", lineJoin: "round", smoothFactor: 1 });
     pl.bindTooltip("", { sticky: true, className: "lt ln", direction: "bottom", offset: [0, 14] });
@@ -195,7 +200,7 @@ function buildMap() {
       if (s) selectStation(s.i, false); else selectLine(L.id, false);
     });
     polys[L.id] = pl;
-    if (pane === "metro" || pane === "express") casings[L.id] = window.L.polyline(L.parts, { renderer: pane === "express" ? renderers.xcasing : renderers.casing, interactive: false, lineCap: "round", lineJoin: "round" });
+    if (pane === "metro" || pane === "express" || pane === "idea") casings[L.id] = window.L.polyline(L.parts, { renderer: pane === "express" ? renderers.xcasing : pane === "idea" ? renderers.icasing : renderers.casing, interactive: false, lineCap: "round", lineJoin: "round" });
   });
   stationLayer.addTo(map);
   map.on("zoomend", restyle);
@@ -236,13 +241,16 @@ function restyle() {
     if (L.k === "old") { dash = "1 5"; op = .75; ww = Math.max(1.2, ww * .9); }
     if (L.k === "train" || L.k === "freight") op = .85;
     var x = isX(L);
+    if (L.idea) { ww = Math.max(2.2, w * 1.1); op = 1; col = L.c;
+      dash = L.st2 ? "1 " + Math.max(4, w * 2.6) : Math.max(5, w * 3.4) + " " + Math.max(3, w * 1.8);
+      if (L.id === "GXE") ww = Math.max(1.6, ww * .62); }
     if (x) { ww = Math.max(2.6, w * 1.35); op = 1; if (/GTX/.test(L.n)) col = GTX_C;
       if (L.k === "con" || L.k === "plan") dash = (7 * Math.max(1, ww / 3)) + " " + (5 * Math.max(1, ww / 3)); }
     if (sel && sel !== L.id) op = .12;
     if (routeLines && !routeLines[L.id]) op = Math.min(op, .14);
     if (sel === L.id) ww += 1.6;
     polys[L.id].setStyle({ color: col, weight: ww, opacity: op, dashArray: dash });
-    if (casings[L.id]) casings[L.id].setStyle({ color: casingC, weight: ww + (x ? 3.4 : 2.4), opacity: (sel && sel !== L.id) || (routeLines && !routeLines[L.id]) ? .12 : .95 });
+    if (casings[L.id]) casings[L.id].setStyle({ color: casingC, weight: ww + (x ? 3.4 : L.idea ? 3 : 2.4), opacity: (sel && sel !== L.id) || (routeLines && !routeLines[L.id]) ? .12 : .95 });
   });
   stationLayer.redraw();
   if (bufferLayer) styleBuffers();
@@ -316,7 +324,7 @@ var StationLayer = L.Layer.extend({
     list.forEach(function (o) {
       var s = o.s, dim = (selSet && !selSet[s.i]) || (rset && !rset[s.i]);
       g.globalAlpha = dim ? .22 : 1;
-      var col = s.c ? "#E0457B" : (o.n === 1 ? LBY[s.ops.filter(function (id) { return lineOn(LBY[id]); })[0]].c : null);
+      var col = s.c ? (s.ic || "#E0457B") : (o.n === 1 ? LBY[s.ops.filter(function (id) { return lineOn(LBY[id]); })[0]].c : null);
       if (!s.c && o.n === 0) col = faint;
       g.beginPath();
       if (o.x) {
@@ -355,7 +363,7 @@ var StationLayer = L.Layer.extend({
       if (!free(b)) { b.x = o.p.x - rad - 5 - w - 2; if (!free(b)) { if (!must) return; } else x = o.p.x - rad - 5 - w; }
       occ.push(b);
       g.lineWidth = 3.5; g.strokeStyle = halo; g.strokeText(t, x, y);
-      g.fillStyle = s.c ? "#C0306A" : ink; g.fillText(t, x, y);
+      g.fillStyle = s.c ? (s.ic || "#C0306A") : ink; g.fillText(t, x, y);
     });
   }
 });
@@ -422,10 +430,10 @@ function toggleStBuf(i, r) {
 /* ================================================================ 왼쪽 판 */
 function groupsDef() {
   var g = [];
-  function add(key, title, fn) { var ls = LINES.filter(function (L) { return key === "xp" ? fn(L) : fn(L) && !isX(L); }); if (ls.length) g.push({ key: key, t: title, lines: ls }); }
+  function add(key, title, fn) { var ls = LINES.filter(function (L) { return key === "xp" || key === "idea" ? fn(L) : fn(L) && !isX(L) && !L.idea; }); if (ls.length) g.push({ key: key, t: title, lines: ls }); }
   add("xp", "KTX · GTX", function (L) { return isX(L) && L.k !== "svc"; });
   add("sd-m", "수도권 · 지하철", function (L) { return L.r === "수도권" && L.k === "metro"; });
-  add("sd-x", "수도권 · 광역철도", function (L) { return L.r === "수도권" && L.k === "metro2"; });
+  add("sd-x", "수도권 · 광역철도 (신분당 · 수인분당 · 경의중앙 등)", function (L) { return L.r === "수도권" && L.k === "metro2"; });
   add("sd-l", "수도권 · 경전철", function (L) { return L.r === "수도권" && L.k === "light"; });
   REGIONS.slice(1).forEach(function (r) {
     add("rg-" + r, r, function (L) { return L.r === r && (L.k === "metro" || L.k === "metro2" || L.k === "light"); });
@@ -434,6 +442,7 @@ function groupsDef() {
   add("train", "기차 · 일반철도", function (L) { return L.k === "train"; });
   add("freight", "기차 · 화물·산업선", function (L) { return L.k === "freight"; });
   add("con", "공사 중", function (L) { return L.k === "con"; });
+  add("idea", "발표·구상 · 제5차 국가철도망 계획안", function (L) { return !!L.idea; });
   add("plan", "계획 (OpenStreetMap 표기)", function (L) { return L.k === "plan"; });
   add("old", "폐선 · 휴지선", function (L) { return L.k === "old"; });
   return g;
@@ -442,6 +451,7 @@ var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
 function swatch(kind) {
   var s = '<svg viewBox="0 0 26 10" aria-hidden="true">';
+  if (kind === "idea") s += '<path d="M1 2.8h24" stroke="#B8128A" stroke-width="2.6" stroke-dasharray="6 3"/><path d="M1 7.2h24" stroke="#35A445" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 4"/>';
   if (kind === "xp") s += '<path d="M1 2.8h24" stroke="#8B1E3F" stroke-width="2.8" stroke-linecap="round"/><path d="M1 7.2h24" stroke="#9A6292" stroke-width="2.8" stroke-linecap="round"/>';
   if (kind === "train") s += '<path d="M1 5h24" stroke="#4B5563" stroke-width="2.6" stroke-linecap="round"/><path d="M1 5h24" stroke="#8B1E3F" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 13 12 0"/>';
   if (kind === "con") s += '<path d="M1 5h24" stroke="#E0457B" stroke-width="2.6" stroke-dasharray="5 3.5"/>';
@@ -453,12 +463,12 @@ function swatch(kind) {
 function buildSide() {
   var M = D.meta;
   $("stats").innerHTML = '<div><b>' + M.n_lines + '</b>운영 노선</div><div><b>' + fmt(M.n_st) + '</b>역</div><div><b>' +
-    LINES.filter(function (L) { return L.k === "con" || L.k === "plan"; }).length + '</b>공사·계획 노선</div>';
+    LINES.filter(function (L) { return (L.k === "con" || L.k === "plan") && !L.idea; }).length + '</b>공사·계획 노선</div>';
   $("ribbon").innerHTML = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "GJ", "SB", "SS", "AR", "GA"].map(function (id) { return LBY[id] ? '<i style="background:' + LBY[id].c + '"></i>' : ""; }).join("");
   $("foot").innerHTML = '<details><summary>자료 출처와 기준일</summary><ul>' + M.src.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
     "</ul>OpenStreetMap 기준일 " + esc(M.osm) + " · 만든 날 " + esc(M.built) + ". 노선 길이는 정차역 사이 직선거리에 1.1을 곱한 어림값입니다.</details>";
   // 켜고 끄기
-  var LAY = [["xp", "KTX · GTX 맨 위에 굵게"], ["train", "기차 노선"], ["con", "공사 중 · 계획"], ["old", "폐선"], ["labels", "역 이름"]];
+  var LAY = [["xp", "KTX · GTX 강조"], ["train", "기차 노선"], ["con", "공사 중 · 계획"], ["idea", "발표·구상 노선"], ["old", "폐선"], ["labels", "역 이름"]];
   $("layers").innerHTML = LAY.map(function (x) { return '<button class="tog" data-l="' + x[0] + '" aria-pressed="' + (S[x[0]] ? "true" : "false") + '">' + swatch(x[0]) + x[1] + "</button>"; }).join("");
   $("layers").addEventListener("click", function (e) {
     var b = e.target.closest(".tog"); if (!b) return;
@@ -511,7 +521,7 @@ function buildSide() {
     $("shown").textContent = "노선 " + LINES.filter(function (L) { return L.k !== "svc"; }).length + "개 가운데 " + shown + "개 표시";
     [].forEach.call(document.querySelectorAll("#layers .tog"), function (b) { b.setAttribute("aria-pressed", S[b.dataset.l] ? "true" : "false"); });
   };
-  $("allOn").onclick = function () { S.hidden = {}; S.xp = S.train = S.con = true; store("xp", true); store("train", true); store("con", true); refreshVisibility(); };
+  $("allOn").onclick = function () { S.hidden = {}; S.xp = S.train = S.con = S.idea = true; store("idea", true); store("xp", true); store("train", true); store("con", true); refreshVisibility(); };
   $("allOff").onclick = function () { LINES.forEach(function (L) { if (L.k !== "svc") S.hidden[L.id] = 1; }); refreshVisibility(); };
   window._syncList();
 
@@ -578,6 +588,7 @@ function buildSide() {
   buildArea(); buildRoute(); buildTop();
 }
 function ensureMaster(L) {
+  if (L.idea) { if (!S.idea) { S.idea = true; store("idea", true); } return; }
   if (isX(L)) { if (!S.xp) { S.xp = true; store("xp", true); } return; }
   if ((L.k === "hsr" || L.k === "train" || L.k === "freight") && !S.train) { S.train = true; store("train", true); }
   if ((L.k === "con" || L.k === "plan") && !S.con) { S.con = true; store("con", true); }
@@ -599,11 +610,11 @@ function setTheme(t) {
 /* ---------------------------------------------------------------- 검색 */
 function search(q, onlySt) {
   q = q.trim().toLowerCase(); if (!q) return [];
-  var cho = isCho(q), out = [];
+  var cho = isCho(q), out = [], q2 = q.length > 1 ? q.replace(/역$/, "") : q;   // "판교역"도 "판교"로 찾는다
   ST.forEach(function (s) {
     var nm = s.n.toLowerCase(), base = nm.replace(/\(.*\)$/, ""), sc = -1;
     if (cho) { if (s.cho.indexOf(q) === 0) sc = 2; else if (s.cho.indexOf(q) > 0) sc = 1; }
-    else if (base === q || base === q + "역") sc = 5; else if (nm.indexOf(q) === 0) sc = 4; else if (s.key.indexOf(q) >= 0) sc = 2;
+    else if (base === q || base === q2) sc = 5; else if (nm.indexOf(q2) === 0) sc = 4; else if (s.key.indexOf(q2) >= 0) sc = 2;
     if (sc >= 0) out.push({ type: "st", i: s.i, sc: sc + Math.min(s.ops.length, 6) * .1 + (s.c ? -.5 : 0) });
   });
   if (!onlySt) LINES.forEach(function (L) {
@@ -625,7 +636,7 @@ function bindSearch(inp, box, pick, withLines) {
       if (h.type === "st") {
         var s = ST[h.i];
         return '<button role="option" data-k="' + k + '" class="' + (k === 0 ? "act" : "") + '"><span style="display:flex;gap:2px">' +
-          (s.ops.length ? s.ops.slice(0, 4).map(function (id) { return badge(LBY[id], true); }).join("") : (s.c ? '<span class="badge sm ring" style="--c:#E0457B">계</span>' : "")) +
+          (s.ops.length ? s.ops.slice(0, 4).map(function (id) { return badge(LBY[id], true); }).join("") : (s.c ? '<span class="badge sm ring" style="--c:' + (s.ic || "#E0457B") + '">' + (s.idea ? "구" : "계") + '</span>' : "")) +
           '</span><span class="rn">' + esc(s.n) + '</span><span class="rs">' + esc(s.sd || (s.c ? s.pl : "")) + "</span></button>";
       }
       var L = LBY[h.id];
@@ -696,6 +707,7 @@ function selectStation(i, fly, keepView) {
     if (s.pl) h += "<dt>계획 노선</dt><dd>" + esc(s.pl) + "</dd>";
     if (s.src) h += "<dt>좌표</dt><dd>" + esc(s.src) + "</dd>";
   }
+  if (s.ren) h += "<dt>역명</dt><dd>" + esc(s.ren) + "</dd>";
   if (s.sd) h += "<dt>시도</dt><dd>" + esc(s.sd) + (s.gw ? " · " + esc(s.gw) : "") + "</dd>";
   if (s.on != null) {
     h += '<dt>승하차</dt><dd><div class="ride num">하루 평균 승차 ' + fmt(s.on) + " · 하차 " + fmt(s.off) + '<div class="bar"><i style="width:' + Math.max(2, (s.on + s.off) / RMAX * 100).toFixed(1) + '%"></i></div>' +
@@ -1021,7 +1033,7 @@ function savePng() {
       });
       g.globalAlpha = 1;
     }
-    ["buffers", "old", "casing", "train", "con", "metro", "xcasing", "express", "route", "stations", "tools"].forEach(function (p) {
+    ["buffers", "old", "casing", "train", "con", "metro", "icasing", "idea", "xcasing", "express", "route", "stations", "tools"].forEach(function (p) {
       [].forEach.call(map.getPane(p).querySelectorAll("canvas"), function (c) {
         var q = c.getBoundingClientRect(); g.drawImage(c, q.left - r.left, q.top - r.top, q.width, q.height);
       });
