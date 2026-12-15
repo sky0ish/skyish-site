@@ -73,7 +73,8 @@ var S = {
   lang: store("lang") || "ko",
   base: store("base") || null,
   dim: store("dim") != null ? store("dim") : 70,
-  xp: store("xp") != null ? store("xp") : true,
+  ktx: store("ktx") != null ? store("ktx") : (store("xp") != null ? store("xp") : true),
+  gtx: store("gtx") != null ? store("gtx") : (store("xp") != null ? store("xp") : true),
   idea: store("idea") != null ? store("idea") : true,
   train: store("train") != null ? store("train") : true,
   con: store("con") != null ? store("con") : true,
@@ -86,14 +87,17 @@ var S = {
 (store("hidden") || []).forEach(function (id) { S.hidden[id] = 1; });
 
 /* KTX(고속선)와 GTX는 맨 위 따로 한 층 — 굵게, 테두리를 둘러 다른 노선 위에 그린다 */
-function isX(L) { return !L.idea && (L.k === "hsr" || /GTX/.test(L.n)); }
+/* 맨 위 굵은 층 : KTX·SRT 운행 계통(rt) 과 GTX. 고속선 선로 자체는 기차 노선 층 */
+function isGTX(L) { return !L.idea && !L.rt && /GTX/.test(L.n); }
+function isX(L) { return !L.idea && (!!L.rt || /GTX/.test(L.n)); }
 /* 발표·구상 노선(GTX-D·E·F, 2호선 김포 연장) — 데이터에서는 k:"plan" + idea:1, 화면에서는 따로 한 층 */
 var IDEA_DARK = { GXD2: "#B8128A", GXF2: "#2E9440" };
 var GTX_C = "#9A6292";
 function lineOn(L) {
   if (S.hidden[L.id]) return false;
   if (L.idea) return S.idea;
-  if (isX(L)) return S.xp;
+  if (L.rt) return S.ktx;
+  if (isGTX(L)) return S.gtx;
   if (L.k === "hsr" || L.k === "train" || L.k === "freight") return S.train;
   if (L.k === "con" || L.k === "plan") return S.con;
   if (L.k === "old") return S.old;
@@ -141,7 +145,8 @@ function start(data) {
     s.i = i; s.ll = [s.a, s.o];
     s.key = (s.n + " " + (s.en || "") + " " + (s.old || "")).toLowerCase();
     s.cho = chosung(s.n.replace(/\(.*\)$/, ""));
-    s.ops = s.L.filter(function (id) { return operating(LBY[id]); });
+    s.ops = s.L.filter(function (id) { return operating(LBY[id]) && !LBY[id].rt; });   // KTX 운행 계통은 환승 노선 수에 넣지 않음
+    s.kt = s.L.filter(function (id) { return !!LBY[id].rt; });
     if (s.idea) { var lid = s.L.filter(function (id) { return !LBY[id].st2; })[0] || s.L[0]; s.ic = IDEA_DARK[lid] || LBY[lid].c; }
   });
   var byBase = {};
@@ -499,15 +504,16 @@ function initPanels() {
 /* ================================================================ 왼쪽 판 */
 function groupsDef() {
   var g = [];
-  function add(key, title, fn) { var ls = LINES.filter(function (L) { return key === "xp" || key === "idea" ? fn(L) : fn(L) && !isX(L) && !L.idea; }); if (ls.length) g.push({ key: key, t: title, lines: ls }); }
-  add("xp", "KTX · GTX", function (L) { return isX(L) && L.k !== "svc"; });
+  function add(key, title, fn) { var ls = LINES.filter(function (L) { return key === "ktx" || key === "gtx" || key === "idea" ? fn(L) : fn(L) && !isX(L) && !L.idea; }); if (ls.length) g.push({ key: key, t: title, lines: ls }); }
+  add("ktx", "KTX · SRT 운행 계통", function (L) { return !!L.rt; });
+  add("gtx", "GTX", isGTX);
   add("sd-m", "수도권 · 지하철", function (L) { return L.r === "수도권" && L.k === "metro"; });
   add("sd-x", "수도권 · 광역철도 (신분당 · 수인분당 · 경의중앙 등)", function (L) { return L.r === "수도권" && L.k === "metro2"; });
   add("sd-l", "수도권 · 경전철", function (L) { return L.r === "수도권" && L.k === "light"; });
   REGIONS.slice(1).forEach(function (r) {
     add("rg-" + r, r, function (L) { return L.r === r && (L.k === "metro" || L.k === "metro2" || L.k === "light"); });
   });
-  add("hsr", "기차 · 고속철도", function (L) { return L.k === "hsr"; });
+  add("hsr", "기차 · 고속철도 선로", function (L) { return L.k === "hsr"; });
   add("train", "기차 · 일반철도", function (L) { return L.k === "train"; });
   add("freight", "기차 · 화물·산업선", function (L) { return L.k === "freight"; });
   add("con", "공사 중", function (L) { return L.k === "con"; });
@@ -521,7 +527,8 @@ var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function swatch(kind) {
   var s = '<svg viewBox="0 0 26 10" aria-hidden="true">';
   if (kind === "idea") s += '<path d="M1 2.8h24" stroke="#B8128A" stroke-width="2.6" stroke-dasharray="6 3"/><path d="M1 7.2h24" stroke="#35A445" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 4"/>';
-  if (kind === "xp") s += '<path d="M1 2.8h24" stroke="#8B1E3F" stroke-width="2.8" stroke-linecap="round"/><path d="M1 7.2h24" stroke="#9A6292" stroke-width="2.8" stroke-linecap="round"/>';
+  if (kind === "ktx") s += '<path d="M1 3h24" stroke="#8B1E3F" stroke-width="3" stroke-linecap="round"/><path d="M1 7.5h24" stroke="#0E7490" stroke-width="2.2" stroke-linecap="round"/>';
+  if (kind === "gtx") s += '<path d="M1 5h24" stroke="#9A6292" stroke-width="3.6" stroke-linecap="round"/>';
   if (kind === "train") s += '<path d="M1 5h24" stroke="#4B5563" stroke-width="2.6" stroke-linecap="round"/><path d="M1 5h24" stroke="#8B1E3F" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 13 12 0"/>';
   if (kind === "con") s += '<path d="M1 5h24" stroke="#E0457B" stroke-width="2.6" stroke-dasharray="5 3.5"/>';
   if (kind === "old") s += '<path d="M1 5h24" stroke="#9CA3AF" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 4"/>';
@@ -537,7 +544,7 @@ function buildSide() {
   $("foot").innerHTML = '<details><summary>자료 출처와 기준일</summary><ul>' + M.src.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
     "</ul>OpenStreetMap 기준일 " + esc(M.osm) + " · 만든 날 " + esc(M.built) + ". 노선 길이는 정차역 사이 직선거리에 1.1을 곱한 어림값입니다.</details>";
   // 켜고 끄기
-  var LAY = [["xp", "KTX·GTX 강조"], ["train", "기차 노선"], ["con", "공사 중·계획"], ["idea", "발표·구상"], ["old", "폐선"], ["labels", "역 이름"]];
+  var LAY = [["ktx", "KTX·SRT"], ["gtx", "GTX"], ["train", "기차 노선"], ["con", "공사 중·계획"], ["idea", "발표·구상"], ["old", "폐선"], ["labels", "역 이름"]];
   $("layers").innerHTML = LAY.map(function (x) { return '<button class="tog" data-l="' + x[0] + '" aria-pressed="' + (S[x[0]] ? "true" : "false") + '">' + swatch(x[0]) + x[1] + "</button>"; }).join("");
   $("layers").addEventListener("click", function (e) {
     var b = e.target.closest(".tog"); if (!b) return;
@@ -587,10 +594,10 @@ function buildSide() {
       var c = document.querySelector('[data-gc="' + g.key + '"]');
       c.setAttribute("aria-checked", n === 0 ? "false" : n === g.lines.length ? "true" : "mixed");
     });
-    $("shown").textContent = "노선 " + LINES.filter(function (L) { return L.k !== "svc"; }).length + "개 가운데 " + shown + "개 표시";
+    $("shown").textContent = "노선 " + shown + " / " + LINES.filter(function (L) { return L.k !== "svc"; }).length + "개 표시";
     [].forEach.call(document.querySelectorAll("#layers .tog"), function (b) { b.setAttribute("aria-pressed", S[b.dataset.l] ? "true" : "false"); });
   };
-  $("allOn").onclick = function () { S.hidden = {}; S.xp = S.train = S.con = S.idea = true; store("idea", true); store("xp", true); store("train", true); store("con", true); refreshVisibility(); };
+  $("allOn").onclick = function () { S.hidden = {}; S.ktx = S.gtx = S.train = S.con = S.idea = true; store("idea", true); store("ktx", true); store("gtx", true); store("train", true); store("con", true); refreshVisibility(); };
   $("allOff").onclick = function () { LINES.forEach(function (L) { if (L.k !== "svc") S.hidden[L.id] = 1; }); refreshVisibility(); };
   window._syncList();
 
@@ -659,7 +666,8 @@ function buildSide() {
 }
 function ensureMaster(L) {
   if (L.idea) { if (!S.idea) { S.idea = true; store("idea", true); } return; }
-  if (isX(L)) { if (!S.xp) { S.xp = true; store("xp", true); } return; }
+  if (L.rt) { if (!S.ktx) { S.ktx = true; store("ktx", true); } return; }
+  if (isGTX(L)) { if (!S.gtx) { S.gtx = true; store("gtx", true); } return; }
   if ((L.k === "hsr" || L.k === "train" || L.k === "freight") && !S.train) { S.train = true; store("train", true); }
   if ((L.k === "con" || L.k === "plan") && !S.con) { S.con = true; store("con", true); }
   if (L.k === "old" && !S.old) { S.old = true; store("old", true); }
@@ -737,7 +745,7 @@ function clearSel() {
 }
 function neighbors(i) {
   var rows = [], seen = {};
-  ST[i].ops.forEach(function (id) {
+  ST[i].ops.concat(ST[i].kt).forEach(function (id) {
     var L = LBY[id]; if (!lineOn(L) && !S.hidden[id]) { /* 꺼진 기차 노선도 보여 줌 */ }
     L.q.forEach(function (q) {
       for (var p = 0; p < q.length; p++) if (q[p] === i) {
@@ -873,7 +881,7 @@ var SPEED = { metro: 34, metro2: 48, light: 30, hsr: 165, train: 78, svc: 185 };
 function buildGraph() {
   ST.forEach(function () { ADJ.push([]); });
   LINES.forEach(function (L) {
-    if (!SPEED[L.k]) return;
+    if (!SPEED[L.k] || L.rt) return;   // 길찾기는 svc 계통으로
     var seen = {};
     L.q.forEach(function (q) {
       for (var p = 0; p + 1 < q.length; p++) {
