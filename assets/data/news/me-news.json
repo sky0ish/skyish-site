@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14 18:33",
+ "updated": "2026-12-16 00:29",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -424,6 +424,15 @@
    "src": "인천일보",
    "s": "발제자로 나선 남지현 박사는 “평택은 유례없는 전 세계 가장 큰 미군 주둔 지역이기 때문에 … 경제자유구역 지정 및 확대가 필요하다”고 지적했다.",
    "role": "박사 (평택지원법 연장 토론회 발제자)"
+  },
+  {
+   "t": "“평택특별법, 유지보다 진화가 필요하다”",
+   "u": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBtYUV6SUcxdU1ody1JWlpNTzNieHlaZTUycDlBWkpWWTAtWGctU202M281bjIxZl9NQjFQTm5GNFdXaVN4MVZNR3lkekVlRURTZ2ZlLVh1V3hXZUV4LV9hb3ZhWmhfRlc3TGfSAW5BVV95cUxORURVTUN4WHN3THg1eUVXdEtoQzlDVkFtZ1ZPTmJ6a1VybmM0N2pCZlNTbUlPU0NRUnZoYnhITXo4M2d2dmFuNGZfTFhGOW1sOXRSeVdMVlpxUkVTRUNHWUREc1d5ckltR1I1Vng0QQ?oc=5",
+   "d": "2025-03-23",
+   "src": "주간평택",
+   "s": "",
+   "role": "경기연구원 남지현",
+   "via": "구글뉴스"
   },
   {
    "t": "평택시의회, 미군이전평택지원법 연장 방안 마련 토론회 참석",
