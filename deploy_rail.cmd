@@ -18,7 +18,7 @@ if not errorlevel 1 (
   goto sync
 )
 echo [2/4] 커밋
-git commit -m "철도 노선도: 발표·구상 노선(GTX-D·E·F, 2호선 신정지선 김포 연장) 층 추가, 역명 변경 5곳·동해선 좌천·정차 순서 보정, 판교역 같은 역 이름 검색"
+git commit -m "철도 노선도: 좌우 칸 좁힘, 목록 칸 너비 끌어 조절·좌우 위치 바꾸기, 역 카드 끌어 옮기기·크기 조절, 경강선 정차 순서 한 줄"
 :sync
 echo [3/4] GitHub 쪽 새 커밋(최신뉴스 자동 갱신)을 먼저 받아 맞춥니다
 git pull --rebase --autostash origin main

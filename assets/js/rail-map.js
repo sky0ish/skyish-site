@@ -427,6 +427,75 @@ function toggleStBuf(i, r) {
   return true;
 }
 
+/* ================================================================ 칸 크기 · 위치 (넓은 화면에서만) */
+function wideScreen() { return innerWidth > 760; }
+function dragOn(el, ok, start, move, end) {
+  el.addEventListener("pointerdown", function (e) {
+    if (!wideScreen() || e.button !== 0 || (ok && !ok(e))) return;
+    var st = { x: e.clientX, y: e.clientY }; start(st, e);
+    e.preventDefault(); if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+    function mv(ev) { move(st, ev.clientX - st.x, ev.clientY - st.y); }
+    function up() { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); if (end) end(st); }
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  });
+}
+function initPanels() {
+  var app = $("app"), side = $("side"), card = $("card"), wrap = $("mapwrap"), sizer = $("sizer");
+  var SW_MIN = 220, SW_MAX = 600, raf = 0;
+  function refit() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; map.invalidateSize({ pan: false }); }); }
+  function setSW(w) { w = Math.max(SW_MIN, Math.min(Math.min(SW_MAX, innerWidth - 360), Math.round(w))); app.style.setProperty("--sw", w + "px"); return w; }
+  function setSide(p) {
+    app.classList.toggle("right", p === "right"); store("side", p);
+    [].forEach.call($("sidePos").children, function (b) { b.setAttribute("aria-pressed", b.dataset.side === p ? "true" : "false"); });
+    setTimeout(function () { map.invalidateSize(); applyCard(); }, 60);
+  }
+  if (store("sw")) setSW(store("sw"));
+  setSide(store("side") === "right" ? "right" : "left");
+  $("sidePos").onclick = function (e) { var b = e.target.closest("button"); if (b) setSide(b.dataset.side); };
+
+  // 목록 칸 너비
+  dragOn(sizer, null, function (st) { st.w = side.getBoundingClientRect().width; app.classList.add("sizing"); },
+    function (st, dx) { st.n = setSW(st.w + (app.classList.contains("right") ? -dx : dx)); refit(); },
+    function (st) { app.classList.remove("sizing"); if (st.n) store("sw", st.n); map.invalidateSize(); applyCard(); });
+  sizer.ondblclick = function () { app.style.removeProperty("--sw"); store("sw", null); setTimeout(function () { map.invalidateSize(); applyCard(); }, 30); };
+  sizer.onkeydown = function (e) {
+    var d = e.key === "ArrowLeft" ? -20 : e.key === "ArrowRight" ? 20 : 0; if (!d) return;
+    if (app.classList.contains("right")) d = -d;
+    e.preventDefault(); store("sw", setSW(side.getBoundingClientRect().width + d)); map.invalidateSize();
+  };
+
+  // 역 카드 : 자리 {x, y} 와 크기 {w, h} 를 기억
+  var C = store("card") || {};
+  function applyCard() {
+    var cs = card.style;
+    if (!wideScreen()) { cs.left = cs.top = cs.right = cs.bottom = cs.width = cs.height = cs.maxHeight = ""; return; }
+    var W = wrap.clientWidth, H = wrap.clientHeight;
+    cs.width = C.w ? Math.min(C.w, W - 16) + "px" : "";
+    if (C.x == null) { cs.left = cs.top = ""; cs.right = cs.bottom = ""; cs.height = C.h ? Math.min(C.h, H - 32) + "px" : ""; cs.maxHeight = C.h ? "none" : ""; return; }
+    var w = card.offsetWidth || C.w || 300;
+    var x = Math.max(8, Math.min(W - w - 8, C.x)), y = Math.max(8, Math.min(H - 120, C.y));
+    cs.right = cs.bottom = "auto"; cs.left = x + "px"; cs.top = y + "px";
+    if (C.h) { cs.height = Math.min(C.h, H - y - 8) + "px"; cs.maxHeight = "none"; } else { cs.height = ""; cs.maxHeight = (H - y - 8) + "px"; }
+  }
+  window._applyCard = applyCard;
+  addEventListener("resize", function () { applyCard(); });
+  function grabbable(e) { return e.target.closest(".cgrip") || (e.target.closest(".plate") && !e.target.closest("button,a,input")); }
+  dragOn(card, grabbable, function (st) { st.l = card.offsetLeft; st.t = card.offsetTop; card.classList.add("moving"); },
+    function (st, dx, dy) { C.x = st.l + dx; C.y = st.t + dy; applyCard(); },
+    function () { card.classList.remove("moving"); C.x = card.offsetLeft; C.y = card.offsetTop; store("card", C); });
+  $("cardGrip").ondblclick = function () { C = {}; store("card", null); applyCard(); };
+  dragOn($("cardRes"), null, function (st) {
+    if (C.x == null) { C.x = card.offsetLeft; C.y = card.offsetTop; }
+    st.w = card.offsetWidth; st.h = card.offsetHeight;
+  }, function (st, dx, dy) {
+    C.w = Math.max(240, Math.min(720, st.w + dx)); C.h = Math.max(180, st.h + dy); applyCard();
+  }, function () { store("card", C); });
+  $("resetPanels").onclick = function () {
+    C = {}; store("card", null); store("sw", null); app.style.removeProperty("--sw"); setSide("left"); applyCard();
+    toast("칸 크기와 위치를 처음대로 돌렸습니다");
+  };
+}
+
 /* ================================================================ 왼쪽 판 */
 function groupsDef() {
   var g = [];
@@ -468,7 +537,7 @@ function buildSide() {
   $("foot").innerHTML = '<details><summary>자료 출처와 기준일</summary><ul>' + M.src.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
     "</ul>OpenStreetMap 기준일 " + esc(M.osm) + " · 만든 날 " + esc(M.built) + ". 노선 길이는 정차역 사이 직선거리에 1.1을 곱한 어림값입니다.</details>";
   // 켜고 끄기
-  var LAY = [["xp", "KTX · GTX 강조"], ["train", "기차 노선"], ["con", "공사 중 · 계획"], ["idea", "발표·구상 노선"], ["old", "폐선"], ["labels", "역 이름"]];
+  var LAY = [["xp", "KTX·GTX 강조"], ["train", "기차 노선"], ["con", "공사 중·계획"], ["idea", "발표·구상"], ["old", "폐선"], ["labels", "역 이름"]];
   $("layers").innerHTML = LAY.map(function (x) { return '<button class="tog" data-l="' + x[0] + '" aria-pressed="' + (S[x[0]] ? "true" : "false") + '">' + swatch(x[0]) + x[1] + "</button>"; }).join("");
   $("layers").addEventListener("click", function (e) {
     var b = e.target.closest(".tog"); if (!b) return;
@@ -575,6 +644,7 @@ function buildSide() {
     else a.classList.add("full");
   };
   $("cardX").onclick = clearSel;
+  initPanels();
 
   // 검색
   bindSearch($("q"), $("qres"), function (hit) {
@@ -660,7 +730,7 @@ function bindSearch(inp, box, pick, withLines) {
 }
 
 /* ================================================================ 선택 : 역명판 · 노선 카드 */
-function openCard(html) { $("cardBody").innerHTML = html; $("card").classList.add("open"); }
+function openCard(html) { $("cardBody").innerHTML = html; $("card").classList.add("open"); if (window._applyCard) window._applyCard(); }
 function clearSel() {
   S.selLine = null; S.selSt = null; $("card").classList.remove("open");
   restyle(); window._syncList(); writeHash();
