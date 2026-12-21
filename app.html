@@ -26,13 +26,16 @@
   .app__head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; }
   .app__head h1 { font-size: 1.5rem; margin: 0; color: var(--ink, #1c1a19); }
   .app__head span { font-size: .82rem; color: var(--mauve, #8d8578); }
+  .app__home { font-size: .82rem; color: var(--teal-text, #2f7d6f); padding: 10px 2px;
+    text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .app__home:active { opacity: .6; }
   .app__reload { margin-left: auto; width: 40px; height: 40px; border: 0;
     border-radius: 50%; background: rgba(45, 42, 38, .72); color: #fff;
     font-size: 1.15rem; line-height: 1; cursor: pointer;
     box-shadow: 0 4px 12px rgba(28, 26, 25, .25); transition: .15s ease; }
   .app__reload:active { transform: rotate(180deg); }
   .app__gcal { margin-left: auto; margin-right: 8px;
-    width: auto; padding: 0 14px; border-radius: 999px;
+    width: auto; padding: 0 16px; border-radius: 999px; line-height: 40px; white-space: nowrap;
     font-size: .78rem; font-weight: 700; letter-spacing: -.01em;
     background: #4f9d92; }
   .app__gcal + .app__reload { margin-left: 0; }
@@ -133,6 +136,7 @@
     background: linear-gradient(180deg, #ffffff 0%, #f6f3ee 100%);
     color: var(--ink, #1c1a19); font: inherit; font-size: .9rem; font-weight: 700;
     box-shadow: 0 4px 12px rgba(28, 26, 25, .1); cursor: pointer; }
+  .app__card + .app__card { margin-top: 10px; }
   .app__card:active { transform: translateY(2px); border-bottom-width: 1px; }
   .ncard { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px;
@@ -161,10 +165,9 @@
 <body>
 <main class="app">
   <div class="app__head"><h1><button type="button" id="apMe" aria-haspopup="dialog"
-      title="내 명함 보기">My WAY…</button></h1><span>skyish.kr</span>
+      title="내 명함 보기">My WAY…</button></h1><a class="app__home" href="index.html" title="홈페이지 열기">skyish.kr</a>
     <!-- 앱으로 열면 주소창이 없어 새로고침할 길이 없습니다 — 단추로 대신합니다 -->
-    <button type="button" class="app__reload app__gcal" id="apGcal"
-      aria-label="구글 달력 잇기" title="구글 달력 잇기">구글달력</button>
+    <a class="app__reload app__gcal" href="contact.html?p=addr" title="주소록 열기">주소록</a>
     <button type="button" class="app__reload" id="apReload" aria-label="새로고침">⟳</button>
   </div>
   <p class="app__today" id="apToday"></p>
@@ -189,12 +192,14 @@
     <a href="index.html"><i>🏠</i>홈페이지</a>
   </div>
 
-  <p class="app__note"><span class="app__ver" style="opacity:.55">판 2026.10.31 · 옛 화면이면 오른쪽 위 ⟳</span><br>
+  <p class="app__note"><span class="app__ver" style="opacity:.55">판 2026.12.22 · 옛 화면이면 오른쪽 위 ⟳</span><br>
     이 화면을 폰·태블릿의 홈 화면에 담으시면 앱처럼 쓰실 수 있습니다.<br>
     안드로이드 크롬: ⋮ 메뉴 → <b>홈 화면에 추가</b> ·
     아이폰 사파리: 공유 단추 → <b>홈 화면에 추가</b>
   </p>
 
+  <!-- 구글달력 잇기 — 한 번 이어 두면 거의 안 누르시므로 위 자리는 주소록에 내주고 여기로 -->
+  <button type="button" class="app__card" id="apGcal">📅 구글달력 잇기</button>
   <!-- 맨 아래 — 내 명함 -->
   <button type="button" class="app__card" id="apCard" aria-haspopup="dialog">🪪 내 명함</button>
 </main>
@@ -243,7 +248,7 @@
       b.textContent = "이었습니다 ✓";
       setTimeout(() => { location.href = location.pathname + "?r=" + Date.now(); }, 400);
     } catch (err) {
-      b.disabled = false; b.textContent = "구글달력";
+      b.disabled = false; b.textContent = "📅 구글달력 잇기";
       alert("구글과 잇지 못했습니다 — " + (err && err.message || "다시 눌러 주세요"));
     }
   });

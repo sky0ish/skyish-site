@@ -712,7 +712,8 @@ async function putCache(rows) {
       t.oncomplete = ok; t.onerror = () => no(t.error);
     });
     db.close();
-  } catch (e) { /* 못 담아도 이번 화면은 그대로 씁니다 */ }
+    return true;
+  } catch (e) { return false; /* 못 담아도 이번 화면은 그대로 씁니다 */ }
 }
 async function getCache() {
   try {
@@ -1593,18 +1594,68 @@ const asDataUrl = (blob) => new Promise((ok) => {
   } catch (e) { ok(""); }
 });
 
+/* ── 폰용 파일 하나 ──
+   「핸드폰에서 볼수있는 앱에서는 주소록이 잘 연결이 안되. 쉽게 연결되게 해줘」
+   폰에서 엑셀 여덟 개와 사진 폴더를 따로 고르는 대신, 컴퓨터가 다 읽어 합친 것을
+   파일 하나(00.주소록/주소록_폰용.json)로 만들어 둡니다. 폰은 그 하나만 한 번 고릅니다.
+   내 구글 드라이브에만 있습니다 — skyish.kr 에도, GitHub 에도 올라가지 않습니다. */
+export const PHONE_FILE = "주소록_폰용.json";
+
+/** 폰·태블릿인가 — 크롬 안드로이드도 이제 폴더 고르기가 되어, 그것만으로는 못 가립니다 */
+export const isPhone = (nav) => {
+  const n = nav || (typeof navigator !== "undefined" ? navigator : {});
+  return /Android|iPhone|iPad|iPod/i.test(n.userAgent || "") ||
+    (/Macintosh/i.test(n.userAgent || "") && (n.maxTouchPoints || 0) > 1);   // 아이패드
+};
+
+/** 얼굴을 작게 — 폰 표에는 큰 그림이 필요 없습니다. 못 줄이면 그대로 돌려줍니다. */
+async function shrinkFace(blob, max = 320) {
+  try {
+    const im = await createImageBitmap(blob);
+    const k = Math.min(1, max / Math.max(im.width, im.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.width * k));
+    c.height = Math.max(1, Math.round(im.height * k));
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(im, 0, 0, c.width, c.height);
+    if (im.close) im.close();
+    const out = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+    return out && out.size < blob.size ? out : blob;
+  } catch (e) { return blob; }
+}
+
+/** 사람 줄 + 얼굴 + 채워 넣은 내용 → 파일 하나 */
+export async function buildPhonePack(rows, onStep) {
+  const { blob, n } = await buildPhotoPack(onStep, true);
+  const rest = (await blob.text()).slice(1);
+  const list = (rows || []).map((r) => { const x = { ...r }; delete x.__extra; return x; });
+  return { n, people: list.length,
+    blob: new Blob(['{"kind":"skyish-주소록","at":' + Date.now() + ',"rows":' +
+      JSON.stringify(list) + "," + rest], { type: "application/json" }) };
+}
+
+/** 폰용 파일의 글 → 사람 줄. 그 파일이 아니면 null */
+export function readPhoneRows(text) {
+  let j = null;
+  try { j = JSON.parse(String(text || "")); } catch (e) { return null; }
+  if (!j || j.kind !== "skyish-주소록" || !Array.isArray(j.rows)) return null;
+  const rows = j.rows.filter((r) => r && typeof r === "object" && typeof r.name === "string");
+  return rows.length ? rows : null;
+}
+
 /** 얼굴 사진을 한 파일로 묶습니다 — 폰으로 옮기실 때 씁니다.
  *  폴더에 있는 것과 이 브라우저에 담아 둔 것을 모두 담습니다.
  *  파일은 내 컴퓨터에 내려받아질 뿐, 어디로도 올라가지 않습니다.
  *  @returns {blob, n} — 담은 장수
  */
-export async function buildPhotoPack(onStep) {
+export async function buildPhotoPack(onStep, small) {
   const items = [];
   const seen = new Set();
   const add = async (key, blob) => {
     const k = photoKey(key);
     if (!k || seen.has(k) || !blob) return;
-    const data = await asDataUrl(blob);
+    const data = await asDataUrl(small ? await shrinkFace(blob) : blob);
     if (!/^data:image\//.test(data)) return;
     seen.add(k);
     items.push({ key: k, data });
@@ -1996,11 +2047,17 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
   // 관리자가 아니면 이 자리는 아예 없는 것처럼 둡니다
   if (!isAdmin) { if (section) section.remove(); else mount.remove(); return false; }
 
-  const FSA = typeof window.showDirectoryPicker === "function";
+  /* 폰은 폴더 고르기가 되더라도 「파일 하나 + 담아 두기」 로 갑니다.
+     크롬 안드로이드에 폴더 고르기가 생긴 뒤로 폰이 컴퓨터 길로 빠져,
+     읽은 것을 담아 두지 않고 열 때마다 폴더를 다시 물었습니다. */
+  const PHONE = isPhone();
+  const CAN_DIR = typeof window.showDirectoryPicker === "function";
+  const FSA = CAN_DIR && !PHONE;
 
   mount.innerHTML =
     '<div class="abar">' +
-      '<button type="button" class="nbtn nbtn--go" id="abOpen">📁 주소록 폴더 열기</button>' +
+      '<button type="button" class="nbtn nbtn--go" id="abOpen">' +
+        (PHONE ? "📇 주소록 불러오기" : "📁 주소록 폴더 열기") + "</button>" +
       /* 얼굴 사진은 따로 골라 둡니다 — 홈피 폴더의 face/ 를 고르시면 됩니다.
          한 번 고르면 기억합니다. 그림은 브라우저 안에서만 풀립니다. */
       (FSA ? '<button type="button" class="nbtn" id="abFace" ' +
@@ -2009,13 +2066,17 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
       /* 「🙂 얼굴 사진 가져오기」(꾸러미·그림 파일을 브라우저에 담기)는 2026-09-17 뺐습니다 —
          얼굴은 「🙂 얼굴 사진 폴더」(9.FACE) 하나로 봅니다. 담는 함수(importPhotos)는 남겨 두었습니다. */
       /* 가진 얼굴과 채워 넣은 내용을 한 파일로 내려받기(백업). */
-      '<button type="button" class="nbtn" id="abPack" ' +
+      (FSA ? '<button type="button" class="nbtn" id="abPhone" ' +
+        'title="읽어 둔 주소록과 얼굴 사진을 폰에서 한 번에 열 파일 하나로 만들어 00.주소록 에 넣어 둡니다">' +
+        "📱 폰용 파일 만들기</button>" : "") +
+      (PHONE ? "" : '<button type="button" class="nbtn" id="abPack" ' +
         'title="가진 얼굴 사진과 채워 넣은 내용을 한 파일로 내려받습니다 (백업)">' +
-        '⤓ 사진 꾸러미</button>' +
+        '⤓ 사진 꾸러미</button>') +
       '<button type="button" class="nbtn" id="abAgain" hidden></button>' +
-      (FSA ? "" :
+      /* 폰에서는 갈래(accept)를 적지 않습니다 — 적으면 구글 드라이브의 파일이 흐려져 안 골라질 때가 있습니다 */
+      (FSA ? "" : PHONE ? '<input type="file" id="abFiles" multiple hidden>' :
         '<label class="nbtn afiles">📄 엑셀 고르기' +
-          '<input type="file" id="abFiles" accept=".xlsx,.xls" multiple hidden></label>') +
+          '<input type="file" id="abFiles" accept=".xlsx,.xls,.json" multiple hidden></label>') +
       /* is-info — 「다 읽었습니다」 같은 설명. 폰에서는 감춰 찾는 칸이 곧바로 올라옵니다
          (「핸드폰 어플인데 위의 데이터 설명은 필요없어. 바로 검색창이 올라오게」).
          잘못됐다는 알림은 is-info 없이 나오므로 폰에서도 보입니다. */
@@ -2742,7 +2803,48 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
   }
 
   /* ── 파일 읽어 들이기 ── */
+  const lean = (list) => list.map((r) => { const x = { ...r }; delete x.__extra; return x; });
+  async function keepHere() {
+    /* 폰이 자리가 모자라다고 멋대로 비우지 않게 부탁해 둡니다 */
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+    return putCache(lean(rows));
+  }
+
+  /* 폰용 파일 하나 — 사람을 먼저 펴고, 얼굴은 뒤이어 담습니다 */
+  async function usePhoneFile(file, list) {
+    rows = list;
+    histIndex = null;
+    const kept = await keepHere();
+    ui();
+    const done = rows.length.toLocaleString("ko-KR") + "명을 불러왔습니다. ";
+    const tail = kept ? "다음부터는 저절로 열립니다." : "";
+    const bad = "이 폰에 담아 두지 못해 다음에 다시 불러오셔야 합니다 (저장 공간·비공개 창을 확인해 주세요).";
+    say(done + (kept ? "얼굴 사진을 담는 중…" : bad));
+    try {
+      await importPhotos([file], (k) => { if (k % 25 === 0) say(done + "얼굴 사진 " + k + "장 담는 중…"); });
+    } catch (e) { /* 얼굴이 없어도 주소록은 씁니다 */ }
+    rows = applyExtras(lean(rows), await allExtras());
+    ui();
+    await refreshPhotoNames();
+    if (kept) say(done + tail, true); else say(done + bad);
+    phoneTidy();
+  }
+
+  /* 폰에 주소록이 담겨 있으면 큰 단추를 「새로 불러오기」 로 낮춥니다 */
+  function phoneTidy() {
+    const b = document.getElementById("abOpen");
+    if (!PHONE || !b) return;
+    b.textContent = "🔄 새로 불러오기";
+    b.classList.remove("nbtn--go");
+  }
+
   async function useFiles(files) {
+    for (const f of files || []) {
+      if (!/\.json$/i.test(f.name) && !/json/i.test(f.type || "")) continue;
+      if (/명함이력/.test(f.name)) continue;
+      const list = readPhoneRows(await f.text().catch(() => ""));
+      if (list) { await usePhoneFile(f, list); return; }
+    }
     let loaded = [];                       // 합치기 전 — 명부마다 몇 명 읽었는지는 이것으로 셉니다
     /* 리멤버 명함 이력(json)은 엑셀과 따로 — 줄을 다 만든 뒤에 얹습니다 */
     const jf = (files || []).find((f) => /명함이력.*\.json$/i.test(f.name));
@@ -2765,7 +2867,8 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
       return;
     }
     if (!rows.length) {
-      say("엑셀을 찾지 못했습니다. 「개인명함첩…」 「…주소록…」 이름의 파일이 든 폴더를 골라 주세요.");
+      say(PHONE ? "주소록 파일이 아닙니다. 구글 드라이브의 00.주소록 안에서 「" + PHONE_FILE + "」 을 골라 주세요."
+        : "엑셀을 찾지 못했습니다. 「개인명함첩…」 「…주소록…」 이름의 파일이 든 폴더를 골라 주세요.");
       return;
     }
     const nh = rows.filter((r) => r.hist).length;
@@ -2777,7 +2880,7 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
     /* 폴더를 못 여는 곳(폰)에서는 담아 둡니다 — 다음부터 고르지 않아도 폅니다.
        컴퓨터는 폴더에서 늘 새로 읽으므로 담지 않습니다. */
     /* 담아 둘 때는 덧쓴 표시를 뺍니다 — 다시 열 때 새로 얹습니다 */
-    if (!FSA) putCache(rows.map((r) => { const x = { ...r }; delete x.__extra; return x; }));
+    if (!FSA) { if (await keepHere()) phoneTidy(); }
   }
 
   async function fromDir(dir) {
@@ -2902,6 +3005,47 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
     }
   });
 
+  /* 폰용 파일 만들기 — 지금 펴 둔 주소록과 얼굴을 파일 하나로 */
+  const phoneBtn = document.getElementById("abPhone");
+  if (phoneBtn) phoneBtn.addEventListener("click", async () => {
+    if (!rows.length) { say("먼저 「📁 주소록 폴더 열기」 로 주소록을 펴 주세요."); return; }
+    const was = phoneBtn.textContent;
+    phoneBtn.disabled = true;
+    try {
+      /* 쓰기 허락은 누른 바로 그때만 물을 수 있어, 묶기 전에 먼저 받습니다 */
+      const h = await getHandle();
+      let can = false;
+      try { can = !!h && (await h.requestPermission({ mode: "readwrite" })) === "granted"; } catch (e) {}
+      phoneBtn.textContent = "만드는 중…";
+      const { blob, n, people } = await buildPhonePack(rows, (k) => {
+        if (k % 20 === 0) phoneBtn.textContent = "만드는 중… 얼굴 " + k + "장";
+      });
+      let where = "";
+      if (can) {
+        try {
+          const w = await (await h.getFileHandle(PHONE_FILE, { create: true })).createWritable();
+          await w.write(blob); await w.close();
+          where = "「" + h.name + "」 폴더에 넣어 두었습니다. ";
+        } catch (e) {}
+      }
+      if (!where) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = PHONE_FILE;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        where = "내려받았습니다. 구글 드라이브의 00.주소록 에 넣어 주세요. ";
+      }
+      say(people.toLocaleString("ko-KR") + "명 · 얼굴 " + n + "장을 담은 「" + PHONE_FILE + "」 을 " + where +
+          "폰에서는 「📇 주소록 불러오기」 로 이 파일 하나만 고르시면 됩니다.");
+    } catch (e) {
+      say("만들지 못했습니다 — " + ((e && e.message) || e));
+    } finally {
+      phoneBtn.disabled = false;
+      phoneBtn.textContent = was;
+    }
+  });
+
   const filesEl = document.getElementById("abFiles");
   if (filesEl) filesEl.addEventListener("change", (e) => {
     const f = [...e.target.files]; e.target.value = "";
@@ -2912,20 +3056,41 @@ export async function initAddr(mountId = "addrapp", sectionId = "addrsec") {
      없으면 무엇을 하면 되는지 폰에 맞춰 알려 줍니다. */
   if (!FSA) {
     const c = await getCache();
-    if (c && Array.isArray(c.rows) && c.rows.length) {
+    const has = !!(c && Array.isArray(c.rows) && c.rows.length);
+    if (has) {
       rows = dropHidden(applyExtras(mergeSame(c.rows), await allExtras()),
                         await hiddenKeys());
       say(`담아 둔 ${readSummary(rows)} — 이 폰 브라우저에만 있습니다. ` +
-          "새 엑셀을 읽히려면 「엑셀 고르기」.", true);
+          "새 자료는 「새로 불러오기」.", true);
       ui();
+      refreshPhotoNames();
+      phoneTidy();
     } else {
       const not = document.getElementById("abNot");
       if (not) not.innerHTML =
-        "폰은 컴퓨터 폴더를 곧장 못 읽습니다.<br>" +
-        "① 명함첩·동문 엑셀 두 파일을 폰에 한 번 내려받고<br>" +
-        "② 「엑셀 고르기」 로 두 파일을 고르시면 —<br>" +
-        "그 뒤로는 <b>저절로</b> 열립니다. 자료는 이 폰 브라우저 밖으로 안 나갑니다.<br><br>" +
-        "<b>얼굴 사진</b>은 컴퓨터(9.FACE 폴더)에서만 보입니다.";
+        "<b>처음 한 번만</b> 해 두시면 다음부터는 저절로 열립니다.<br>" +
+        "① 위 <b>📇 주소록 불러오기</b> 를 누르고<br>" +
+        "② 구글 드라이브 → 내 드라이브 → HP_hompage작성 → <b>00.주소록</b> 에서<br>" +
+        "③ <b>" + PHONE_FILE + "</b> 하나만 고르시면 됩니다.";
+    }
+    /* 전에 이 폰에서 골라 두신 폴더가 있고 아직 담긴 것이 없으면, 그것으로 한 번에 폅니다 */
+    if (PHONE && CAN_DIR && !has) {
+      const h = await getHandle().catch(() => null);
+      const btn = document.getElementById("abAgain");
+      if (h && btn && typeof h.requestPermission === "function") {
+        btn.hidden = false;
+        btn.textContent = "📂 " + h.name + " 이어서 열기";
+        btn.addEventListener("click", async () => {
+          try {
+            if ((await h.requestPermission({ mode: "read" })) !== "granted") {
+              say("폴더 읽기를 허락받지 못했습니다 — 「📇 주소록 불러오기」 를 써 주세요."); return;
+            }
+            say("「" + h.name + "」 을 여는 중…");
+            await fromDir(h);
+            if (rows.length) btn.hidden = true;
+          } catch (e) { say("폴더를 읽지 못했습니다 — 「📇 주소록 불러오기」 를 써 주세요."); }
+        });
+      }
     }
     return true;
   }
