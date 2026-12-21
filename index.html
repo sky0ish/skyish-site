@@ -19,6 +19,7 @@
   <!-- 첫 화면 PERSON 을 누르면 주소록으로 (주인이 아니면 contact-tabs.js 가 To Me 로 돌립니다) -->
   <style>
     .hero__text .hero__cta { margin: 1.2rem 0 1.6rem; }
+    @media (max-width: 760px) { .hero .hero__inner { padding-bottom: 130px; } }   /* SCROLL 이 소개글에 닿지 않게 */
     .hero__person { transition: color .2s; }
     .hero__person:hover, .hero__person:focus-visible { color: var(--teal); }
     .hero__person:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
@@ -66,7 +67,7 @@
         <p class="eyebrow hero__eyebrow">Jee-Hyun NAM · Personal Site</p>
         <div class="hero__cta">
           <a class="btn btn--teal" href="contact.html?p=todo">What to do <span class="arrow">→</span></a>
-          <a class="btn btn--ghost" href="contact.html">Get in touch</a>
+          <a class="btn btn--ghost" href="app.html">Get in touch</a>
         </div>
         <h1>A<br><a class="hero__person" href="contact.html?p=addr" title="주소록">Person</a></h1>
         <p class="hero__rotator">

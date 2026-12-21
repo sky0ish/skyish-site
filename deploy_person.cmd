@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo  skyish.kr 배포 — 첫 화면 PERSON 을 누르면 주소록
+echo  skyish.kr 배포 — 첫 화면 Get in touch 를 누르면 APP
 echo ============================================
 git rev-parse --is-inside-work-tree >nul 2>&1
 if errorlevel 1 (
@@ -18,7 +18,7 @@ if not errorlevel 1 (
   goto sync
 )
 echo [2/4] 커밋
-git -c gc.auto=0 commit -m "첫 화면: PERSON 을 누르면 주소록으로" -- index.html deploy_person.cmd
+git -c gc.auto=0 commit -m "첫 화면: Get in touch 를 누르면 APP 으로" -- index.html deploy_person.cmd
 :sync
 echo [3/4] GitHub 쪽 새 커밋(최신뉴스 자동 갱신)을 먼저 받아 맞춥니다
 git -c gc.auto=0 pull --rebase --autostash origin main
@@ -33,7 +33,7 @@ if errorlevel 1 (
   goto end
 )
 echo.
-echo  올렸습니다. 1~2분 뒤 skyish.kr 첫 화면에서 PERSON 을 누르면
-echo  주소록이 열립니다.
+echo  올렸습니다. 1~2분 뒤 skyish.kr 첫 화면에서 Get in touch 를 누르면
+echo  APP 이 열립니다.
 :end
 pause
