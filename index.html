@@ -16,6 +16,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202610210730">
+  <!-- 첫 화면 PERSON 을 누르면 주소록으로 (주인이 아니면 contact-tabs.js 가 To Me 로 돌립니다) -->
+  <style>
+    .hero__text .hero__cta { margin: 1.2rem 0 1.6rem; }
+    .hero__person { transition: color .2s; }
+    .hero__person:hover, .hero__person:focus-visible { color: var(--teal); }
+    .hero__person:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+  </style>
   <!-- 달력이 쓸 것들을 미리 받아 둡니다 — 안 그러면 파일을 줄줄이 하나씩 받느라
        1초를 그냥 씁니다 (문서 → home-cal → auth → gcal → supabase 순서로 기다림) -->
   <link rel="modulepreload" href="assets/js/home-cal.js?v=202610040700">
@@ -57,16 +64,16 @@
       <div class="container hero__inner">
         <div class="hero__text">
         <p class="eyebrow hero__eyebrow">Jee-Hyun NAM · Personal Site</p>
-        <h1>A<br>Person</h1>
+        <div class="hero__cta">
+          <a class="btn btn--teal" href="contact.html?p=todo">What to do <span class="arrow">→</span></a>
+          <a class="btn btn--ghost" href="contact.html">Get in touch</a>
+        </div>
+        <h1>A<br><a class="hero__person" href="contact.html?p=addr" title="주소록">Person</a></h1>
         <p class="hero__rotator">
           <span class="fixed">who likes</span>
           <span class="hero__word" data-rotator data-words="laughing, studying, chatting, sharing, challenging">laughing</span>
         </p>
         <p class="hero__desc">A researcher in architecture and urban design in Gyeonggi Province. I share what I think and feel here — and keep a small storage of my work and field.</p>
-        <div class="hero__cta">
-          <a class="btn btn--teal" href="contact.html?p=todo">What to do <span class="arrow">→</span></a>
-          <a class="btn btn--ghost" href="contact.html">Get in touch</a>
-        </div>
         </div>
 
         <!-- 관리자로 들어왔을 때만 보이는 이번 달 달력 -->
