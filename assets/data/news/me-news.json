@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27 09:56",
+ "updated": "2026-12-28 10:22",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -827,6 +827,15 @@
    "src": "화성저널",
    "s": "",
    "role": "경기연구원 남지현",
+   "via": "구글뉴스"
+  },
+  {
+   "t": "경기도, 12일 국회서 '반지하 거주민 주거상향 3법 개정' 토론회",
+   "u": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1wZnRwa2RPcm5URVFYU00wVE5SWFN0V0RoeFJGZjJUOGY0QjVJSGFPd2k1aURVS1NVMjJUQkZzaml5TWdfNnVhVENSaGhweHp4cGg1ZHFkWFItRGFXWk1DZC02a184eEZFZkHSAW5BVV95cUxQWnBSU2VKNFVDdk1zUnRvX0p2NnFFN3B6b1ZBeUNicW1HY3htWkJ3SmlBOEMzbmwwZVRSdlkzdDQybzQyTEVONU9zemV4U3JISnFiMUlMT1Fzalh0XzFxbjZCbm81Q09NcHRGZF9jdw?oc=5",
+   "d": "2024-07-05",
+   "src": "퍼블릭타임스",
+   "s": "",
+   "role": "남지현 연구위원",
    "via": "구글뉴스"
   },
   {
