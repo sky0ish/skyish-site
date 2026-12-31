@@ -33,12 +33,23 @@ const ALBUM_CAT = "etc";
 export const CATS = [
   ["schedule", "Schedule", "#4f9d92"],
   ["diary",    "Diary",    "#c98a3f"],
+  ["quotes",   "문장들",   "#2f7fb8"],
+  ["writing",  "Writing",  "#223a7a"],
   ["people",   "사람들",   "#8a6bb0"],
   ["uploads",  "Uploads",  "#3f7fa8"],
   ["minutes",  "회의록",   "#b3543b"],
   ["daily",    "일상",     "#5c9e4a"],
   ["etc",      "ETC",      "#7d7768"],
 ];
+
+/** 「문장들」(책 읽다 적어 둔 문장)·「Writing」(내가 쓰는 글) —
+    표(notes)의 갈래 규칙을 새로 바꾸지 않아도 되게 category=etc · tag 로 담아 두고,
+    읽을 때 제 갈래로 세웁니다 (notes-quotes.js 도 같은 꼴로 넣습니다) */
+export const BOARD_TAG = { quotes: "문장들", writing: "Writing" };
+const boardOf = (r) => {
+  const k = r.category === "etc" && Object.keys(BOARD_TAG).find((x) => BOARD_TAG[x] === r.tag);
+  return k ? { ...r, category: k } : r;
+};
 
 /** 일반회원에게 열어 주는 갈래 — 「일상」만 봅니다 */
 export const MEMBER_CATS = ["daily"];
@@ -627,7 +638,7 @@ export async function initNotes(mountId = "notesapp") {
       mount.innerHTML = '<p class="nempty">' + esc(friendly(r.error.message)) + "</p>";
       throw r.error;
     }
-    rows = r.data || [];
+    rows = (r.data || []).map(boardOf);
     draw();
   }
 
@@ -2801,6 +2812,8 @@ export async function initNotes(mountId = "notesapp") {
 
   async function putNote(patch, id) {
     const p = { ...patch };
+    if (BOARD_TAG[p.category]) { p.tag = BOARD_TAG[p.category]; p.category = "etc"; }
+    else if (p.category === "etc" && Object.values(BOARD_TAG).indexOf(p.tag) >= 0) p.tag = null;
     const dropped = [];
     for (let i = 0; i <= LATE.length; i++) {
       const r = id

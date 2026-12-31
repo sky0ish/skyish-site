@@ -78,6 +78,8 @@
       { label: "BLOG",     file: "blog.html", sub: [
         { label: "Schedule", file: "blog.html?cat=schedule" },
         { label: "Diary",    file: "blog.html?cat=diary"    },
+        { label: "문장들",   file: "blog.html?cat=quotes"   },
+        { label: "Writing",  file: "blog.html?cat=writing"  },
         { label: "사람들",   file: "blog.html?cat=people"   },
         { label: "Uploads",  file: "blog.html?cat=uploads"  },
         { label: "회의록",   file: "blog.html?cat=minutes"  },

@@ -3437,3 +3437,10 @@ th[aria-sort] .fb-sort__a { color: var(--teal); }
 .stkin { display: inline-block; vertical-align: middle; margin: 0 2px; line-height: 0; }
 .ccell .cstk { margin-top: auto; display: flex; gap: 2px; justify-content: flex-end; line-height: 0; }
 @media (max-width: 700px) { .ccell .cstk svg { width: 16px; height: 16px; } }
+
+/* 일기 → 문장들·Writing 보내기 */
+.nqt { margin: .45rem 0 .2rem; }
+.nqt[hidden], .nqt__pan[hidden] { display: none; }
+.nqt__pan { margin-top: .5rem; padding: .7rem .8rem; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper-2); display: grid; gap: .45rem; }
+.nqt__row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.nqt__pan .nmsg { margin: 0; min-height: 1.2em; }
