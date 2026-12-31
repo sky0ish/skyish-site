@@ -26,12 +26,14 @@
         { label: "Committees",    file: "index.html#committees" }
       ] },
       /* Presentations(대외 발표 게시판)는 RESEARCH 아래에 — presentations.html · 발표 하나는 talk.html */
-      { label: "RESEARCH", file: "works.html", also: ["presentations.html", "talk.html"], sub: [
+      { label: "RESEARCH", file: "works.html", also: ["presentations.html", "talk.html", "media.html?tab=youtube"], sub: [
         { label: "Journals",   file: "works.html?tab=papers"  },
         { label: "Reports",    file: "works.html?tab=reports" },
         { label: "이슈 대응",  file: "works.html?tab=issues"  },
         { label: "학위논문",   file: "works.html?tab=theses"  },
-        { label: "Presentations", file: "presentations.html" }
+        { label: "Presentations", file: "presentations.html" },
+        /* 발표·토론·인터뷰 영상 — 연구성과라 BLOG 에서 옮겨 왔습니다 */
+        { label: "YouTube",       file: "media.html?tab=youtube" }
       ] },
       { label: "DATA", file: "pictures.html",
         also: ["defense-cluster.html", "flood-basement.html", "balanced-dmz.html", "gg-construction.html", "rail-map.html"], sub: [
@@ -71,8 +73,8 @@
         { label: "종합",     file: "map.html?g=all"    },
         { label: "기타",     file: "map.html?g=etc"    }
       ] },
-      /* NEWS · YOUTUBE — 경기연구원 남지현이 나온 기사·영상 (media.html, 누구나 봅니다) */
-      { label: "BLOG",     file: "blog.html", also: ["media.html"], sub: [
+      /* NEWS — 경기연구원 남지현이 나온 기사 (media.html, 누구나 봅니다). 영상은 RESEARCH ▸ YouTube */
+      { label: "BLOG",     file: "blog.html", also: ["media.html?tab=news"], sub: [
         { label: "Schedule", file: "blog.html?cat=schedule" },
         { label: "Diary",    file: "blog.html?cat=diary"    },
         { label: "사람들",   file: "blog.html?cat=people"   },
@@ -80,7 +82,6 @@
         { label: "회의록",   file: "blog.html?cat=minutes"  },
         { label: "일상",     file: "blog.html?cat=daily"    },
         { label: "NEWS",     file: "media.html?tab=news"    },
-        { label: "YOUTUBE",  file: "media.html?tab=youtube" },
         { label: "ETC",      file: "blog.html?cat=etc"      }
       ] },
       /* CONTACT 을 누르면 주소록으로 (「여기서 Contact 을 누르면 주소록으로 가게 해줘」) —
@@ -264,7 +265,9 @@
          aria-current="page" 는 '이 링크가 지금 문서'일 때만 붙여야 하므로,
          딸린 화면일 때는 밑줄만 켜는 표시(is-here)를 씁니다. */
       var isSelf  = item.file === here;
-      var inGroup = isSelf || (item.also || []).indexOf(here) >= 0;
+      /* media.html 은 기사(BLOG)와 영상(RESEARCH)이 함께 쓰므로 ?tab= 까지 봅니다 */
+      var hereTab = here + "?tab=" + (/[?&]tab=youtube/.test(location.search) ? "youtube" : "news");
+      var inGroup = isSelf || (item.also || []).some(function (f) { return f === here || f === hereTab; });
 
       function markHere(node) {
         if (isSelf) node.setAttribute("aria-current", "page");

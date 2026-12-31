@@ -40,6 +40,7 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
   let view = get("skyish-cost-view", "items");
   let shareYm = "";                  // 비율을 볼 달 ("" = 전체 기간)
   let focus = "";                    // 눌러서 강조한 항목 (상세가 아래에 펼쳐짐)
+  let cellSel = "";                  // 표에서 누른 숫자 — "항목|달" (달이 비면 전체 기간)
   let animate = true;                // 처음 그릴 때만 선이 그려지는 움직임
   let lastX = null, lastStx = [];
   /* 「대분류」 · 「중분류」 — 그래프를 어느 묶음으로 볼지 (이 브라우저에 기억) */
@@ -65,7 +66,7 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
       '<div class="col__legend" id="colLegend"></div>' +
       '<div class="col__chart" id="colChart"></div>' +
       '<div id="colCat"></div>' +
-      '<h3 class="gro__h">매달 항목별 <small>— 단위 천원 · 항목 이름을 누르면 그래프에서 그 선만 · 달을 누르면 그 달 자세히</small></h3>' +
+      '<h3 class="gro__h">매달 항목별 <small>— 단위 천원 · 항목 이름을 누르면 그래프에서 그 선만 · <b>숫자를 누르면 가게와 이용내역</b> · 달을 누르면 그 달 자세히</small></h3>' +
       '<p class="col__how"><b>추세</b> = 최근 3달 한 달 평균이 그 앞 3달 한 달 평균보다 몇 % 늘었나(▲)·줄었나(▼). ' +
       '월별 증가율의 평균이 아닙니다 — 한 달씩은 오르내림이 커서 석 달씩 묶어 견줍니다. ±5% 안이면 「–」.</p>' +
       '<div class="col__tablewrap"><table class="col__table" id="colTable"></table></div>' +
@@ -358,6 +359,10 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
   function drawTable(X) {
     const trend = (t) => t == null ? "" : (Math.abs(t) < 0.05 ? '<span class="tr flat">–</span>'
       : '<span class="tr ' + (t > 0 ? "up" : "down") + '">' + (t > 0 ? "▲" : "▼") + Math.round(Math.abs(t) * 100) + "%</span>");
+    const num = (k, ym, v) => v ? '<button type="button" class="col__num' + (cellSel === k + "|" + ym ? " on" : "") + '" data-cell="' + k + "|" + ym +
+      '" title="' + C.won(v) + ' — 눌러서 가게와 내역 보기">' + cell(v) + "</button>" : cell(v);
+    const open = (k) => cellSel && cellSel.split("|")[0] === k
+      ? '<tr class="col__open"><td colspan="' + (X.months.length + 4) + '">' + cellDetail(k, cellSel.split("|")[1]) + "</td></tr>" : "";
     const cell = (v) => v ? Math.round(v / 1000).toLocaleString("ko-KR") : '<span class="z">·</span>';
     const GX = C.groupMatrix(X);
     /* 왼쪽 칸 — 이름 + 들어가는 것 + 예시 (작은 글씨) */
@@ -375,16 +380,46 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
     };
     const allSum = X.totals.reduce((a, b) => a + b, 0) || 1;
     const row = (r, kind) => '<tr class="' + kind + (focus === r.k ? " on" : "") + '">' + left(r, kind) +
-      r.vals.map((v) => "<td>" + cell(v) + "</td>").join("") +
-      "<td>" + cell(r.avg) + "</td><td>" + (100 * r.sum / allSum).toFixed(1) + "%</td><td>" + trend(r.trend) + "</td></tr>";
+      r.vals.map((v, i) => "<td>" + num(r.k, X.months[i], v) + "</td>").join("") +
+      "<td>" + num(r.k, "", r.avg) + "</td><td>" + (100 * r.sum / allSum).toFixed(1) + "%</td><td>" + trend(r.trend) + "</td></tr>" + open(r.k);
     $("colTable").innerHTML =
       '<thead><tr><th>항목 <small>— 들어가는 것 (가게는 맨 아래 표)</small></th>' + X.months.map((ym) =>
         '<th><button type="button" data-ym="' + ym + '" class="' + (sel === ym ? "on" : "") + '">' + ymLabel(ym) + "</button></th>").join("") +
       '<th>월평균</th><th title="전체 기간 합계에서 차지하는 몫">비율</th><th title="최근 3달 한 달 평균 vs 그 앞 3달 한 달 평균">추세</th></tr></thead><tbody>' +
       GX.rows.map((G) => row(G, "big") +
         (G.subs.length > 1 ? G.subs.slice().sort((a, b) => b.sum - a.sum).map((q) => row(q, "sub")).join("") : "")).join("") +
-      '</tbody><tfoot><tr><th>합계</th>' + X.totals.map((v) => "<td>" + cell(v) + "</td>").join("") +
-      "<td>" + cell(X.totals.filter((v) => v).reduce((a, b) => a + b, 0) / (X.totals.filter((v) => v).length || 1)) + "</td><td>100%</td><td></td></tr></tfoot>";
+      '</tbody><tfoot><tr><th>합계</th>' + X.totals.map((v, i) => "<td>" + num("*", X.months[i], v) + "</td>").join("") +
+      "<td>" + cell(X.totals.filter((v) => v).reduce((a, b) => a + b, 0) / (X.totals.filter((v) => v).length || 1)) + "</td><td>100%</td><td></td></tr>" + open("*") + "</tfoot>";
+  }
+
+  /* 표의 숫자를 누르면 — 달이면 그 달 이용내역, 월평균이면 전체 기간의 가게별 합계 */
+  function cellDetail(k, ym) {
+    const all = lastStx.filter((x) => {
+      if (ym && !x.d.startsWith(ym)) return false;
+      const c = C.category(x.m, fix);
+      return k === "*" || (isG(k) ? C.GROUP_OF[c] === k.slice(2) : c === k);
+    });
+    const total = all.reduce((a, x) => a + x.a, 0), name = k === "*" ? "모든 항목" : nameOf(k);
+    /* 전체취소는 원래 결제와 짝지어 함께 뺍니다 */
+    const list = all.slice();
+    let gone = 0;
+    all.filter((x) => x.x === 1 && x.a < 0).forEach((n) => {
+      const i = list.findIndex((p) => p.a === -n.a && p.m === n.m && p.d === n.d && p.t === n.t);
+      if (i < 0) return;
+      list.splice(i, 1); list.splice(list.indexOf(n), 1); gone++;
+    });
+    const head = '<div class="col__ohead"><b>' + (ym ? ym.slice(0, 4) + "년 " + ymLabel(ym) : "전체 기간") + " · " + esc(name) + "</b> " + C.won(total) +
+      (ym ? " · " + list.length + "건" : "") + (gone ? " <small>(취소된 결제 " + gone + "건은 뺐습니다)</small>" : "") +
+      '<button type="button" class="nbtn nmini" data-cellx="1">닫기</button></div>';
+    if (!ym) {
+      const ms = C.byMerchant(all, fix), top = ms.slice(0, 60);
+      return head + '<table class="col__olist">' + top.map((m) => "<tr><td>" + esc(m.m) + "</td><td>" + esc(C.CAT_NAME[m.k]) + "</td><td class=\"n\">" + m.n + '번</td><td class="n"><b>' + C.won(m.a) + "</b></td></tr>").join("") + "</table>" +
+        (ms.length > top.length ? '<p class="col__desc">많이 쓴 60곳만 보입니다 (모두 ' + ms.length + "곳).</p>" : "");
+    }
+    return head + '<table class="col__olist">' + list.sort((a, b) => b.a - a.a).map((x) =>
+      "<tr><td>" + esc(x.d.slice(5).replace("-", ".")) + " " + esc(x.t) + "</td><td>" + esc(x.m) + (x.c ? ' <small class="col__card">' + esc(x.c) + "</small>" : "") +
+      '</td><td class="n"><b>' + C.won(x.a) + "</b>" + (x.x === 2 ? " <small>(부분취소)</small>" : "") + '</td><td><select data-m="' + esc(x.m) + '" title="갈래 바꾸기 — 같은 가게는 앞으로도 그 갈래">' +
+      C.CATS.map((c) => '<option value="' + c.k + '"' + (c.k === C.category(x.m, fix) ? " selected" : "") + ">" + esc(c.name) + "</option>").join("") + "</select></td></tr>").join("") + "</table>";
   }
 
   /* 대분류 / 중분류 / 해당 가게 — 「각 항목별 해당하는 가게 명은 따로 맨 아래쪽에 표를 만들어서」 */
@@ -436,6 +471,9 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
   }
 
   mount.addEventListener("click", (e) => {
+    const cb = e.target.closest("button[data-cell]");
+    if (cb) { cellSel = cellSel === cb.dataset.cell ? "" : cb.dataset.cell; render(); return; }
+    if (e.target.closest("[data-cellx]")) { cellSel = ""; render(); return; }
     const rk = e.target.closest("button.col__rowk");
     if (rk) {
       const k = rk.dataset.fk;

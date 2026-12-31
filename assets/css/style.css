@@ -3404,3 +3404,13 @@ th[aria-sort] .fb-sort__a { color: var(--teal); }
 .hocal__found i { width: 7px; height: 7px; border-radius: 50%; }
 .hocal__found .d { font-variant-numeric: tabular-nums; opacity: .8; font-size: .78rem; }
 .hocal__found small { opacity: .55; font-size: .7rem; white-space: nowrap; }
+
+/* 해야할일 · To BUY — 여러 개 골라 지우기 */
+.todo__foot { flex-wrap: wrap; gap: .45rem; }
+.todo__foot [hidden] { display: none; }
+.todo__foot button:disabled { opacity: .45; cursor: default; }
+.td--pick { display: block; padding: 0; }
+.td__pk { display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem; cursor: pointer; }
+.td__pk input { width: 18px; height: 18px; flex: none; accent-color: var(--teal); }
+.td__pk .td__text { cursor: pointer; }
+.td.is-picked { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(79,157,146,.18); }

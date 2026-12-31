@@ -1,4 +1,4 @@
-// ─── BLOG ▸ NEWS / YOUTUBE ──────────────────────────────────
+// ─── BLOG ▸ NEWS · RESEARCH ▸ YouTube ──────────────────────────────────
 //
 //   경기연구원 남지현이 나온 언론 기사와 유튜브 영상.
 //   목록은 assets/data/news/me-news.json · me-youtube.json 에 있습니다.
@@ -9,8 +9,8 @@
 //   media.html?tab=news | media.html?tab=youtube
 
 const TABS = {
-  news:    { file: "news",    title: "NEWS",    lead: "경기연구원 남지현이 나온 언론 기사입니다. 제목을 누르면 기사 원문이 새 창으로 열립니다." },
-  youtube: { file: "youtube", title: "YOUTUBE", lead: "경기연구원 남지현이 발표·토론·인터뷰로 나온 영상입니다. 그림을 누르면 이 자리에서 재생됩니다." },
+  news:    { file: "news",    eye: "Press &amp; Media", title: "NEWS",    lead: "경기연구원 남지현이 나온 언론 기사입니다. 제목을 누르면 기사 원문이 새 창으로 열립니다." },
+  youtube: { file: "youtube", eye: "Research", title: "YOUTUBE", lead: "경기연구원 남지현이 발표·토론·인터뷰로 나온 영상입니다. 그림을 누르면 이 자리에서 재생됩니다." },
 };
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
@@ -29,7 +29,7 @@ async function load(k) {
 }
 
 const $ = (id) => document.getElementById(id);
-let tab = /[?&]tab=youtube/.test(location.search) ? "youtube" : "news";
+const tab = /[?&]tab=youtube/.test(location.search) ? "youtube" : "news";
 let year = "all";
 let q = "";
 
@@ -107,7 +107,7 @@ async function show() {
   $("mdTitle").textContent = t.title;
   $("mdLead").textContent = t.lead;
   document.title = t.title + " — Jee-Hyun NAM";
-  [].forEach.call($("mdTabs").querySelectorAll("button"), (b) => b.classList.toggle("on", b.dataset.tab === tab));
+  $("mdEye").innerHTML = t.eye;
   $("mdQ").placeholder = tab === "news" ? "낱말로 찾기 (예: 반환공여지)" : "낱말로 찾기 (예: 토론회)";
   $("mdBody").innerHTML = '<p class="nws__empty">불러오는 중…</p>';
   try {
@@ -117,13 +117,6 @@ async function show() {
   }
 }
 
-$("mdTabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-tab]");
-  if (!b || b.dataset.tab === tab) return;
-  tab = b.dataset.tab; year = "all";
-  history.replaceState(null, "", "media.html?tab=" + tab);
-  show();
-});
 $("mdYears").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-y]");
   if (!b) return;

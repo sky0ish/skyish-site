@@ -326,3 +326,13 @@
 .col__chart .lname { font-size: 11px; font-weight: 600; }
 .col__chart g.ln.on .lname { font-size: 12.5px; font-weight: 700; }
 .col__chart .lead { fill: none; stroke-width: 1; opacity: .55; }
+.col__num { border: 0; background: none; padding: 2px 5px; margin: -2px -5px; border-radius: 5px; font: inherit; color: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.col__num:hover { background: #e6ecf8; color: var(--navy); text-decoration: underline; }
+.col__num.on { background: var(--navy); color: #fff; }
+.col__table tr.col__open > td { background: #f6f8fd; text-align: left; font-weight: 400; white-space: normal; padding: .8rem 1rem 1rem; }
+.col__ohead { font-size: .88rem; margin-bottom: .5rem; } .col__ohead b { color: var(--navy); } .col__ohead small { color: var(--mauve); } .col__ohead button { margin-left: .8rem; }
+.col__olist { border-collapse: collapse; width: 100%; max-width: 760px; font-size: .8rem; }
+.col__table .col__olist td { text-align: left; font-weight: 400; background: none; padding: .3rem .5rem; white-space: normal; border-bottom: 1px solid var(--line-soft); }
+.col__table .col__olist td.n { text-align: right; white-space: nowrap; }
+.col__olist select { font-size: .74rem; }
+.col__olist small.col__card { display: inline; font-size: .66rem; color: #fff; background: #8a7f7a; border: 0; border-radius: 4px; padding: 0 5px; margin-left: 4px; }

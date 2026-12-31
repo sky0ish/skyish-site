@@ -8,6 +8,7 @@
 //    묵은 줄은 새 줄에 밀려 아래로 내려갑니다.
 //  · ✓ 를 누르면 줄을 긋고 아래로,  ★ 를 누르면 맨 위로
 //  · 글을 누르면 그 자리에서 고칩니다 (Enter 저장 · Esc 취소),  ✕ 는 지우기
+//  · 「여러 개 선택」 → 줄을 눌러 고르고 「선택한 것 지우기」 로 한 번에 지웁니다
 //  · ▲▼ 로 한 칸씩, 또는 줄을 끌어다 놓아 차례를 바꿉니다 (별표끼리 · 보통끼리)
 import { sb, currentUser, myProfile } from "../../auth/auth.js";
 import * as TL from "./todo-list.js?v=202610210700";
@@ -49,6 +50,7 @@ export async function initTodo(mountId = "todoapp", sectionId = "todosec", kind 
   if (!isAdmin) { if (section) section.remove(); else mount.remove(); return false; }
 
   let rows = [], local = false, editing = null;
+  let picking = false, picked = new Set();      // 여러 개 골라 지우기
 
   /* ── 저장소 ── */
   const readLocal = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; } };
@@ -152,6 +154,9 @@ export async function initTodo(mountId = "todoapp", sectionId = "todosec", kind 
       '<ul class="todo__list" id="' + P + 'List"></ul>' +
       '<p class="nempty" id="' + P + 'Empty" hidden>' + esc(K.empty) + '</p>' +
       '<div class="todo__foot" id="' + P + 'Foot" hidden>' +
+        '<button type="button" class="nbtn" id="' + P + 'Pick">여러 개 선택</button>' +
+        '<button type="button" class="nbtn" id="' + P + 'All" hidden>전체 선택</button>' +
+        '<button type="button" class="nbtn nbtn--del" id="' + P + 'DelSel" hidden>선택한 것 지우기</button>' +
         '<button type="button" class="nbtn" id="' + P + 'Clear">완료한 것 모두 지우기</button>' +
       "</div>" +
     "</div>";
@@ -174,6 +179,11 @@ export async function initTodo(mountId = "todoapp", sectionId = "todosec", kind 
 
   function rowHtml(x) {
     const st = TL.dueState(x);
+    if (picking) {
+      const on = picked.has(String(x.id));
+      return '<li class="td td--pick' + (x.done ? " is-done" : "") + (x.star ? " is-star" : "") + (on ? " is-picked" : "") + '" data-id="' + esc(x.id) + '">' +
+        '<label class="td__pk"><input type="checkbox"' + (on ? " checked" : "") + '><span class="td__text">' + esc(x.text) + "</span></label></li>";
+    }
     return '<li class="td' + (x.done ? " is-done" : "") + (x.star ? " is-star" : "") +
              (st ? " due-" + st : "") + '" data-id="' + esc(x.id) + '"' + (x.done ? "" : ' draggable="true"') + ">" +
       '<button type="button" class="td__chk" data-act="done" title="' + (x.done ? "되돌리기" : "완료") + '" aria-pressed="' + !!x.done + '">✓</button>' +
@@ -201,7 +211,14 @@ export async function initTodo(mountId = "todoapp", sectionId = "todosec", kind 
     const list = TL.sortItems(rows);
     $("tdList").innerHTML = list.map(rowHtml).join("");
     $("tdEmpty").hidden = list.length > 0;
-    $("tdFoot").hidden = !c.done;
+    $("tdFoot").hidden = !list.length;
+    if (!list.length) picking = false;
+    $("tdPick").textContent = picking ? "선택 끝내기" : "여러 개 선택";
+    $("tdClear").hidden = picking || !c.done;
+    $("tdAll").hidden = $("tdDelSel").hidden = !picking;
+    $("tdAll").textContent = picked.size === rows.length ? "전체 해제" : "전체 선택";
+    $("tdDelSel").textContent = "선택한 " + picked.size + "개 지우기";
+    $("tdDelSel").disabled = !picked.size;
     if (local) {
       say("지금은 <b>이 브라우저에만</b> 저장됩니다 (" + T + " 표가 아직 없습니다). " +
           "다른 기기에서도 보시려면 Supabase → SQL Editor 에서 <code>" + K.sql + "</code> 을 한 번 돌리신 뒤 " +
@@ -307,6 +324,26 @@ export async function initTodo(mountId = "todoapp", sectionId = "todosec", kind 
   list.addEventListener("dragend", () => {
     dragId = null;
     list.querySelectorAll(".is-drag, .is-over").forEach((el) => el.classList.remove("is-drag", "is-over"));
+  });
+
+  $("tdList").addEventListener("change", (e) => {
+    if (!picking || e.target.type !== "checkbox") return;
+    const id = e.target.closest("li.td").dataset.id;
+    if (e.target.checked) picked.add(id); else picked.delete(id);
+    render();
+  });
+  $("tdPick").addEventListener("click", () => { picking = !picking; picked = new Set(); render(); });
+  $("tdAll").addEventListener("click", () => {
+    picked = picked.size === rows.length ? new Set() : new Set(rows.map((x) => String(x.id)));
+    render();
+  });
+  $("tdDelSel").addEventListener("click", async () => {
+    const sel = rows.filter((x) => picked.has(String(x.id)));
+    if (!sel.length || !confirm("선택한 " + sel.length + "개를 지울까요? 되돌릴 수 없습니다." + NL + NL +
+        sel.slice(0, 8).map((x) => "· " + x.text).join(NL) + (sel.length > 8 ? NL + "… 외 " + (sel.length - 8) + "개" : ""))) return;
+    try { for (const x of sel) { await remove(x.id); picked.delete(String(x.id)); } picking = false; }
+    catch (err) { alert("다 지우지 못했습니다 — " + (err && err.message)); }
+    render();
   });
 
   $("tdClear").addEventListener("click", async () => {

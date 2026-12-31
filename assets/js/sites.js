@@ -33,6 +33,10 @@ export const BUILTIN = [
     category: "learn", note: "내 클래스" },
   { title: "인프런",      url: "https://www.inflearn.com/my/courses",
     category: "learn", note: "내 학습" },
+  { title: "Pacer",       url: "https://pacer.kr/shop/",
+    category: "learn", note: "건축 설계 프로그램 강좌 목록" },
+  { title: "Udemy",       url: "https://www.udemy.com/",
+    category: "learn", note: "온라인 강의" },
 ];
 
 /* 각 사이트에서 받아 둔 마크 — 그때그때 바깥에 부르지 않고 여기 담아 씁니다.
