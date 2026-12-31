@@ -3444,3 +3444,15 @@ th[aria-sort] .fb-sort__a { color: var(--teal); }
 .nqt__pan { margin-top: .5rem; padding: .7rem .8rem; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper-2); display: grid; gap: .45rem; }
 .nqt__row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .nqt__pan .nmsg { margin: 0; min-height: 1.2em; }
+
+/* 일기 창 — 날짜 고르기 · 사진을 앨범에 담기 */
+#nmDayBox[hidden], .nalb [hidden] { display: none; }
+.nday { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nday input[type="date"] { width: auto; flex: 0 1 180px; }
+.nalb__btn { margin-left: 8px; }
+.nmodal__box .nalb label { margin: 4px 0 3px; }
+.nalb__all { display: flex !important; align-items: center; gap: 6px; }
+.nmodal__box .nalb__all input { width: auto; }
+.nalb__all[hidden] { display: none !important; }
+.nalb__open { margin: 0; font-size: .8rem; color: #a4543f; }
+.nalb a { color: var(--teal); text-decoration: underline; }
