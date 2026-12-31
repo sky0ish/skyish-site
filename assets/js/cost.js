@@ -40,6 +40,7 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
   let view = get("skyish-cost-view", "items");
   let shareYm = "";                  // 비율을 볼 달 ("" = 전체 기간)
   let focus = "";                    // 눌러서 강조한 항목 (상세가 아래에 펼쳐짐)
+  let monCat = "";                   // 달 상세에서 펼친 항목
   let cellSel = "";                  // 표에서 누른 숫자 — "항목|달" (달이 비면 전체 기간)
   let animate = true;                // 처음 그릴 때만 선이 그려지는 움직임
   let lastX = null, lastStx = [];
@@ -273,10 +274,10 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
       const n = X.months.length;
       const i = Math.max(0, Math.min(n - 1, Math.round((p.x - L) / ((W - L - R) / Math.max(1, n - 1)))));
       guide.setAttribute("x1", x(i)); guide.setAttribute("x2", x(i)); guide.setAttribute("visibility", "visible");
-      const rows = lines.filter((l) => !focus || l.k === focus || l.k === "__total")
+      const rows = lines.filter((l) => l.k !== "__total" && (!focus || l.k === focus))   // 총액은 달 옆에
         .map((l) => ({ k: l.k, v: l.vals[i], c: l.color })).filter((r) => r.v)
         .sort((a, b) => (a.k === "__total" ? -1 : b.k === "__total" ? 1 : b.v - a.v));
-      tip.innerHTML = "<b>" + X.months[i].slice(0, 4) + "년 " + ymLabel(X.months[i]) + "</b>" + rows.map((r) =>
+      tip.innerHTML = "<b>" + X.months[i].slice(0, 4) + "년 " + ymLabel(X.months[i]) + '<em class="col__tipt">' + C.won(X.totals[i]) + "</em></b>" + rows.map((r) =>
         '<span class="' + (r.k === "__total" ? "tot" : "") + '"><i style="background:' + r.c + '"></i>' +
         esc(r.k === "__total" ? "합계" : nameOf(r.k)) + "<em>" + C.won(r.v) + "</em><small>" + (100 * r.v / (X.totals[i] || 1)).toFixed(1) + "%</small></span>").join("");
       tip.hidden = false;
@@ -458,9 +459,11 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
     box.innerHTML =
       '<div class="col__month"><h3 class="gro__h">' + sel.slice(0, 4) + "년 " + ymLabel(sel) + " — " + C.won(total) + " · " + list.length + "건" +
         ' <button type="button" class="nbtn nmini" id="colClose">닫기</button></h3>' +
+      '<p class="col__how">항목을 누르면 결제 내역이 금액이 큰 순서로 펼쳐집니다.</p>' +
       '<div class="col__bars">' + ranked.map(([k, v]) =>
-        '<div class="col__barrow"><span>' + esc(C.CAT_NAME[k]) + '</span><div><i style="width:' + (100 * v / (ranked[0][1] || 1)).toFixed(1) +
-        "%;background:" + C.CAT_COLOR[k] + '"></i></div><b>' + C.won(v) + "</b><small>" + Math.round(100 * v / (total || 1)) + "%</small></div>").join("") + "</div>" +
+        '<div class="col__barrow col__barbtn' + (monCat === k ? " on" : "") + '" role="button" tabindex="0" aria-expanded="' + (monCat === k) + '" data-mk="' + k + '"><span>' + esc(C.CAT_NAME[k]) + '</span><div><i style="width:' + (100 * v / (ranked[0][1] || 1)).toFixed(1) +
+        "%;background:" + C.CAT_COLOR[k] + '"></i></div><b>' + C.won(v) + "</b><small>" + Math.round(100 * v / (total || 1)) + "%</small></div>" +
+        (monCat === k ? '<div class="col__mopen">' + cellDetail(k, sel) + "</div>" : "")).join("") + "</div>" +
       '<h4 class="col__h4">많이 쓴 곳</h4><ol class="col__merch">' + merch.map((m) =>
         "<li><span>" + esc(m.m) + "</span><small>" + esc(C.CAT_NAME[m.k]) + " · " + m.n + "번</small><b>" + C.won(m.a) + "</b></li>").join("") + "</ol>" +
       '<details class="col__tx"><summary>이 달 내역 ' + list.length + "건 — 갈래가 틀리면 고르개로 바꿔 주세요 (같은 가맹점은 앞으로도 그 갈래)</summary>" +
@@ -473,7 +476,9 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
   mount.addEventListener("click", (e) => {
     const cb = e.target.closest("button[data-cell]");
     if (cb) { cellSel = cellSel === cb.dataset.cell ? "" : cb.dataset.cell; render(); return; }
-    if (e.target.closest("[data-cellx]")) { cellSel = ""; render(); return; }
+    if (e.target.closest("[data-cellx]")) { if (e.target.closest(".col__mopen")) monCat = ""; else cellSel = ""; render(); return; }
+    const mk = e.target.closest("[data-mk]");
+    if (mk) { monCat = monCat === mk.dataset.mk ? "" : mk.dataset.mk; render(); return; }
     const rk = e.target.closest("button.col__rowk");
     if (rk) {
       const k = rk.dataset.fk;
@@ -502,9 +507,13 @@ export async function initCost(mountId = "costapp", sectionId = "costsec") {
       render(); return;
     }
     const mb = e.target.closest("button[data-ym]");
-    if (mb) { sel = sel === mb.dataset.ym ? "" : mb.dataset.ym; render();
+    if (mb) { monCat = ""; sel = sel === mb.dataset.ym ? "" : mb.dataset.ym; render();
       if (sel) $("colMonth").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (e.target.closest("#colClose")) { sel = ""; render(); }
+  });
+  mount.addEventListener("keydown", (e) => {
+    const mk = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-mk]");
+    if (mk) { e.preventDefault(); mk.click(); }
   });
   mount.addEventListener("change", (e) => {
     const s = e.target.closest("select[data-m]");

@@ -14,8 +14,7 @@
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
   <link rel="stylesheet" href="assets/css/archnotes.css?v=202610061900">
-  <!-- 사진첩에는 다른 분들 얼굴이 담깁니다 — 로그인·승인된 분만 봅니다 -->
-  <script type="module" src="assets/js/guard.js?v=202609010300"></script>
+  <!-- 건축·도시 갈래는 누구나, 나머지는 로그인·승인된 분만 — gallery.js 와 Supabase 규칙(auth/gallery_public.sql) 이 나눕니다 -->
 </head>
 <body>
   <div id="site-header"></div>
@@ -43,7 +42,7 @@
 
   <script src="assets/js/main.js?v=202612311730" defer></script>
   <script type="module">
-    import { initGallery } from "./assets/js/gallery.js?v=202610280800";
+    import { initGallery } from "./assets/js/gallery.js?v=202612311830";
     initGallery();
   </script>
 </body>

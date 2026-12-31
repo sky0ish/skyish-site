@@ -13,8 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
-  <!-- 사진첩에는 다른 분들 얼굴이 담깁니다 — 로그인·승인된 분만 봅니다 -->
-  <script type="module" src="assets/js/guard.js?v=202609010300"></script>
+  <!-- 건축·도시 갈래는 누구나, 나머지는 로그인·승인된 분만 — gallery.js 와 Supabase 규칙(auth/gallery_public.sql) 이 나눕니다 -->
 </head>
 <body>
   <div id="site-header"></div>
@@ -30,11 +29,11 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { initAlbum } from "./assets/js/gallery.js?v=202609091200";
+    import { initAlbum } from "./assets/js/gallery.js?v=202612311830";
     // 사진이 다 그려진 뒤에 크게보기(라이트박스)를 붙입니다
     await initAlbum();
     const s = document.createElement("script");
-    s.src = "assets/js/main.js";
+    s.src = "assets/js/main.js?v=202610280800";
     document.body.appendChild(s);
   </script>
 </body>

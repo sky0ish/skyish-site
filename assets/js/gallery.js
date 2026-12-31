@@ -18,6 +18,15 @@ export const CATS = [
 ];
 export const CAT_NAME = Object.fromEntries(CATS);
 
+/* 로그인하지 않은 분께도 보이는 갈래 — 건축·도시 사진만 (2026.12.31).
+   진짜 자물쇠는 Supabase 규칙입니다 (auth/gallery_public.sql). 갈래를 바꾸면 그쪽도 함께 고치세요.
+   House · Daily Life · ETC 에는 다른 분들 얼굴과 성함이 있을 수 있어 승인된 분만 봅니다. */
+export const PUBLIC_CATS = ["urban", "arch", "architects", "renovation", "regeneration"];
+const isPublic = (k) => PUBLIC_CATS.indexOf(k) >= 0;
+/* 방문자는 이 칸들만 읽을 수 있습니다 — 만든 분 이름·번호는 받지 않습니다 */
+const GUEST_ALBUM = "id,title,category,event_date,created_at,cover_url,address,lat,lng,feature";
+const GUEST_PHOTO = "id,album_id,storage_path,image_url,caption,sort,created_at";
+
 const esc = (s) => String(s == null ? "" : s)
   .replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -129,7 +138,7 @@ function 잠김(user) {
   return user
     ? '<b>승인을 기다리고 있습니다.</b><br>운영자가 승인하면 사진첩을 보실 수 있습니다. ' +
       '<a href="auth/mypage.html">내 정보 →</a>'
-    : '<b>사진첩은 로그인하신 분만 보실 수 있습니다.</b><br>' +
+    : '<b>이 사진첩은 로그인하신 분만 보실 수 있습니다.</b><br>' +
       '<a href="auth/login.html?next=' + back + '">로그인 →</a>';
 }
 
@@ -147,10 +156,10 @@ function 그림채우기(root) {
 }
 
 /** 사진첩과 사진을 한꺼번에 읽어 옵니다 */
-async function loadAll() {
+async function loadAll(guest) {
   const [al, ph] = await Promise.all([
-    sb.from("gallery_albums").select("*"),
-    sb.from("gallery_photos").select("*"),
+    guest ? sb.from("gallery_albums").select(GUEST_ALBUM).in("category", PUBLIC_CATS) : sb.from("gallery_albums").select("*"),
+    sb.from("gallery_photos").select(guest ? GUEST_PHOTO : "*"),
   ]);
   if (al.error) throw al.error;
   const photos = ph.error ? [] : (ph.data || []);
@@ -398,8 +407,10 @@ export async function initGallery(mountId = "galapp") {
   const { canAdd, isAdmin, user, me } = await whoAmI();
   document.getElementById("gNew").classList.toggle("on", canAdd);
 
-  /* 사진첩에는 다른 분들 얼굴이 담깁니다 — 승인된 회원만 봅니다 */
-  if (!canAdd) {
+  /* 방문자에게는 건축·도시 갈래만 — 그 밖의 갈래를 바로 열면 로그인 안내를 보여 드립니다 */
+  const guest = !canAdd;
+  const VIEW = guest ? CATS.filter(([k]) => isPublic(k)) : CATS;
+  if (guest && cur !== "all" && !isPublic(cur)) {
     grid.innerHTML = "";
     tabs.innerHTML = "";
     countEl.textContent = "";
@@ -409,7 +420,7 @@ export async function initGallery(mountId = "galapp") {
   }
 
   try {
-    albums = await loadAll();
+    albums = await loadAll(guest);
   } catch (e) {
     grid.innerHTML = "";
     empty.hidden = false;
@@ -434,7 +445,7 @@ export async function initGallery(mountId = "galapp") {
              `${key === cur ? ' class="on" aria-current="page"' : ""}>` +
              `${esc(label)} <span class="gtabs__n">${n}</span></a>`;
     };
-    tabs.innerHTML = mk("all", "전체") + CATS.map(([k, v]) => mk(k, v)).join("");
+    tabs.innerHTML = mk("all", "전체") + VIEW.map(([k, v]) => mk(k, v)).join("");
     tabs.querySelectorAll("a").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault();
       cur = a.dataset.c;
@@ -612,11 +623,12 @@ export async function initAlbum(mountId = "albapp") {
   if (!id) { mount.innerHTML = '<p class="gempty">사진첩을 찾을 수 없습니다.</p>'; return; }
 
   const { canAdd, isAdmin, user, me } = await whoAmI();
-  if (!canAdd) { mount.innerHTML = `<p class="gempty">${잠김(user)}</p>`; return; }
+  const guest = !canAdd;               // 방문자 — 공개 갈래의 사진첩만 열립니다
 
   let album = null;
   try {
-    const r = await sb.from("gallery_albums").select("*").eq("id", id).single();
+    const r = await sb.from("gallery_albums").select(guest ? GUEST_ALBUM : "*").eq("id", id).single();
+    if (guest && (r.error || !isPublic(r.data.category))) { mount.innerHTML = `<p class="gempty">${잠김(user)}</p>`; return; }
     if (r.error) throw r.error;
     album = r.data;
   } catch (e) {
@@ -693,7 +705,7 @@ export async function initAlbum(mountId = "albapp") {
   let photos = [];
 
   async function reload() {
-    const r = await sb.from("gallery_photos").select("*").eq("album_id", id)
+    const r = await sb.from("gallery_photos").select(guest ? GUEST_PHOTO : "*").eq("album_id", id)
                       .order("sort", { ascending: true })
                       .order("created_at", { ascending: true });
     photos = r.data || [];

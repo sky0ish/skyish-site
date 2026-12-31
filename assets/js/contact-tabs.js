@@ -12,7 +12,7 @@ import { initAddr } from "./addressbook.js?v=202612220510";
 import { initSites } from "./sites.js?v=202612311555";
 import { initOrgs } from "./orgs.js?v=202609010300";
 import { initTodo } from "./todo.js?v=202612311555";
-import { initCost } from "./cost.js?v=202612311550";
+import { initCost } from "./cost.js?v=202612311830";
 import { initGrocery } from "./grocery.js?v=202610040500";
 import { initNews } from "./news.js?v=202610041000";
 
