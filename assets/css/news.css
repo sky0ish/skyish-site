@@ -280,3 +280,49 @@
 .nws__cat--arch { border-color: #b4bcd8; color: #223a7a; }
 .nws__cat--city { border-color: #e2bf9a; color: #b35a12; }
 .nws__cat--estate { border-color: #9ccfb0; color: #03833d; }
+
+/* Cost of Living — 흐름/지출 비율 바꾸기 · 지출 점검 (2026.12.31) */
+.col__viewbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin: 1.8rem 0 .7rem; }
+.col__viewbar .gro__h { margin: 0; }
+.col__view { margin-right: 0; }
+.col__view button { font: 600 .85rem var(--font-body); padding: .4rem 1.1rem !important; cursor: pointer; }
+.col__legend[hidden] { display: none; }
+.col__lag { font-size: .8rem; color: #8a4b12; background: #fdf3e4; border-radius: 8px; padding: .5rem .8rem; margin: .8rem 0 0; }
+.col__ovs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.col__ov { background: var(--white); border: 1px solid var(--line-soft); border-radius: 12px; padding: .7rem .9rem; }
+.col__ov > button { display: flex; align-items: baseline; gap: .5rem; width: 100%; border: 0; background: none; padding: 0 0 .4rem; font: .85rem var(--font-body); color: inherit; cursor: pointer; text-align: left; }
+.col__ov > button b { font-size: 1.05rem; color: var(--navy); }
+.col__ov > button small { margin-left: auto; font-size: .74rem; }
+.col__ov small.up { color: #c0392b; } .col__ov small.down { color: #2f7fb8; }
+.col__ov ul { list-style: none; margin: 0; padding: 0; font-size: .82rem; }
+.col__ov li { padding: .35rem 0; border-top: 1px solid var(--line-soft); }
+.col__ov li i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.col__ov li em { font-style: normal; color: var(--mauve); font-size: .76rem; }
+.col__ov li small { display: block; margin-left: 14px; color: var(--mauve); font-size: .73rem; overflow-wrap: anywhere; }
+.col__guide { margin-top: 0; }
+.col__guide i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.col__guide td:last-child { min-width: 260px; }
+@media (max-width: 900px) { .col__ovs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .col__ovs { grid-template-columns: 1fr; } }
+.col__legend em { font-style: normal; color: var(--mauve); font-size: .72rem; }
+.col__shr { padding: .5rem .6rem .7rem; }
+.col__shm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: .8rem; }
+.col__shm button { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: .2rem .7rem; font: .8rem var(--font-body); color: inherit; cursor: pointer; }
+.col__shm button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.col__shm b { margin-left: auto; color: var(--navy); }
+.col__strip { display: flex; gap: 2px; height: 30px; border-radius: 8px; overflow: hidden; margin-bottom: .9rem; }
+.col__strip i { font: 600 .74rem/30px var(--font-body); color: #fff; text-align: center; overflow: hidden; }
+.col__shrow { display: grid; grid-template-columns: 8.5rem 1fr 3.6rem 6rem; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: .3rem .4rem; border-radius: 6px; font: .85rem var(--font-body); color: inherit; text-align: left; cursor: pointer; }
+.col__shrow:hover, .col__shrow.on { background: #f4f1ec; }
+.col__shrow u { display: block; height: 13px; background: #f1ede6; border-radius: 4px; overflow: hidden; text-decoration: none; }
+.col__shrow u i { display: block; height: 100%; border-radius: 4px; }
+.col__shrow b, .col__shrow small { text-align: right; font-variant-numeric: tabular-nums; }
+.col__shrow small { color: var(--mauve); }
+@media (max-width: 600px) { .col__shrow { grid-template-columns: 6.2rem 1fr 3rem 5rem; gap: 6px; font-size: .78rem; } .col__view button { padding: .4rem .7rem !important; font-size: .78rem; } }
+.col__steps { margin: 1rem 0 .4rem; padding: .9rem 1.2rem .9rem 2.3rem; background: var(--white); border: 1px solid var(--line-soft); border-radius: 12px; font-size: .86rem; line-height: 1.9; }
+.col__steps b { color: var(--navy); }
+.col__tip small { min-width: 3.2em; text-align: right; font-size: .72rem; opacity: .8; font-variant-numeric: tabular-nums; }
+.col__chart svg text { user-select: none; -webkit-user-select: none; }
+.col__chart .lname { font-size: 11px; font-weight: 600; }
+.col__chart g.ln.on .lname { font-size: 12.5px; font-weight: 700; }
+.col__chart .lead { fill: none; stroke-width: 1; opacity: .55; }

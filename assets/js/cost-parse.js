@@ -71,6 +71,8 @@ export function cardOf(fileName) {
   const f = String(fileName || "");
   if (/KB|국민/i.test(f)) return "KB국민";
   if (/^SS|삼성|samsung/i.test(f)) return "삼성";
+  /* 삼성카드 「이용내역조회」 를 이름 그대로 받은 것 — 「일시불+할부_카드이용내역조회_2026년.xlsx」 */
+  if (/일시불.{0,3}할부.{0,3}카드이용내/.test(f)) return "삼성";
   if (/신한|shinhan/i.test(f)) return "신한";
   if (/현대|hyundai/i.test(f)) return "현대";
   if (/롯데|lotte/i.test(f)) return "롯데";
@@ -151,6 +153,29 @@ export function merge(old, add) {
   const map = new Map((old || []).map((x) => [key(x), x]));
   (add || []).forEach((x) => map.set(key(x), x));
   return [...map.values()].sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t));
+}
+
+/** 파일 하나를 통째로 갈아 끼웁니다 — 그 카드의 그 기간(첫날~끝날)은 새로 읽은 파일이 정답입니다.
+ *  · 카드사가 가맹점 이름 표기를 바꿔도(「(주)」 → 「㈜」) 두 번 더해지지 않고
+ *  · 같은 분에 같은 금액을 두 번 쓴 것도 둘 다 셉니다 (엑셀 합계와 똑같이) */
+export function replaceRange(old, add) {
+  const A = add || [];
+  if (!A.length) return old || [];
+  const span = {};
+  A.forEach((x) => {
+    const c = x.c || "카드", s = span[c] || (span[c] = { a: x.d, b: x.d });
+    if (x.d < s.a) s.a = x.d; if (x.d > s.b) s.b = x.d;
+  });
+  const keep = (old || []).filter((x) => { const s = span[x.c || "카드"]; return !s || x.d < s.a || x.d > s.b; });
+  return keep.concat(A).sort((p, q) => (q.d + q.t).localeCompare(p.d + p.t));
+}
+
+/** 다른 카드보다 일찍 끝난 카드 — 그 뒤 달은 실제보다 적게 보입니다 → [{c, to: "YYYY-MM"}] */
+export function lagging(list) {
+  const last = {};
+  live(list).forEach((x) => { const c = x.c || "카드", ym = x.d.slice(0, 7); if (!last[c] || ym > last[c]) last[c] = ym; });
+  const end = Object.values(last).sort().pop() || "";
+  return Object.keys(last).filter((c) => last[c] < end).map((c) => ({ c, to: last[c] }));
 }
 
 /** 셈에 넣을 줄 — 모두 넣습니다.
@@ -292,4 +317,48 @@ export function groupMatrix(X) {
              trend: (prev3.length === 3 && pv > 0) ? (a3(last3) - pv) / pv : null, subs };
   }).filter(Boolean).sort((a, b) => b.sum - a.sum);
   return { months: X.months, rows, totals: X.totals };
+}
+
+/* ── 지출 점검 ── 달마다 평소보다 많이 쓴 항목 · 한도를 지켰다면 줄었을 금액 ── */
+/* 줄일 수 있는 항목만 — 의료·학회·교통처럼 꼭 필요할 수 있는 것, 해마다 따로 잡는 여행은 뺍니다 */
+export const TIPS = {
+  eat:     "약속 있는 외식과 혼자 먹는 끼니를 나눠, 혼자 먹는 쪽부터 줄이기 · 한 번에 10만원 넘는 식사는 달에 한 번만",
+  cafe:    "하루 한 잔까지만 · 빵·디저트는 커피와 따로 셈하기",
+  online:  "장바구니에 담고 하루 뒤에 결제 · 주문은 주 1회로 모으기 · 간편결제에 저장된 카드 빼 두기",
+  clothes: "아울렛은 살 것을 적어 가기 · 철마다 금액을 정해 두고 그 안에서만",
+  beauty:  "쓰던 것을 다 쓴 뒤에 사기 · 세일 때 쟁여 두지 않기",
+  shop:    "몰에 갈 때 살 것과 금액을 먼저 정하기",
+  digital: "달마다 나가는 구독을 모두 적어 안 쓰는 것부터 해지 · 겹치는 서비스는 하나만 · 오래 쓸 것은 연간 결제와 견주기",
+};
+const median = (a) => { const s = a.slice().sort((p, q) => p - q), h = s.length >> 1; return !s.length ? 0 : s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+
+/** @returns null(넉 달이 안 되면) | { months:[{ym,total,diff,over:[{k,v,med,ex,shops}]}], save:[{k,avg,cap,times,save}], saveSum, taxi, medTotal } */
+export function advise(list, fix) {
+  const X = matrix(list, fix, 12);
+  if (X.months.length < 4) return null;
+  const L = live(list), med = {};
+  X.rows.forEach((r) => { med[r.k] = Math.max(0, median(r.vals)); });
+  const medTotal = median(X.totals);
+  const months = X.months.map((ym, i) => {
+    const inM = L.filter((x) => x.d.startsWith(ym));
+    const over = X.rows.map((r) => ({ k: r.k, v: r.vals[i], med: med[r.k], ex: r.vals[i] - med[r.k] }))
+      .filter((o) => o.ex >= 100000 && o.v >= o.med * 1.5).sort((a, b) => b.ex - a.ex).slice(0, 3);
+    const shops = over.length ? byMerchant(inM, fix) : [];
+    over.forEach((o) => { o.shops = shops.filter((s) => s.k === o.k).slice(0, 2); });
+    return { ym, total: X.totals[i], diff: X.totals[i] - medTotal, over };
+  });
+  /* 한도 = 열두 달의 가운데 값(평소 달)을 만원 단위로 올린 것 — 이미 절반의 달은 지킨 금액 */
+  const save = X.rows.filter((r) => TIPS[r.k]).map((r) => {
+    const cap = Math.ceil(med[r.k] / 10000) * 10000;
+    return { k: r.k, avg: r.avg, cap, times: r.vals.filter((v) => v > cap).length,
+             save: r.vals.reduce((a, v) => a + Math.max(0, v - cap), 0) };
+  }).filter((s) => s.save >= 100000).sort((a, b) => b.save - a.save);
+  /* 택시 — 가승인·취소는 음수 줄로 지워지므로 횟수도 빼서 셉니다 */
+  const from = X.months[0];
+  const tx = L.filter((x) => x.d.slice(0, 7) >= from && /(^|[^평])택시|카카오모빌리티/.test(x.m));
+  const cnt = (q) => q.reduce((a, x) => a + (x.a > 0 ? 1 : x.x === 2 ? 0 : -1), 0);
+  const nt = tx.filter((x) => x.t && (x.t >= "22:00" || x.t < "04:00"));
+  const amt = (q) => q.reduce((a, x) => a + x.a, 0);
+  return { months, save, saveSum: save.reduce((a, s) => a + s.save, 0), medTotal,
+           taxi: { n: cnt(tx), a: amt(tx), nn: cnt(nt), na: amt(nt) } };
 }
