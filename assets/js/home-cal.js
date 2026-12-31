@@ -12,6 +12,7 @@ import { sb, currentUser, myProfile } from "../../auth/auth.js";
 import * as GC from "./gcal.js?v=202610040700";
 import { dropMirrors } from "./cal-merge.js?v=202609010300";
 import * as CO from "./cal-open.js?v=202609301200";
+import { BOOK_SVG } from "./notes-diarymark.js?v=202612311640";
 
 const OWNERS = ["whlove@gmail.com", "skyish76@gmail.com"];
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -183,14 +184,8 @@ export async function initHomeCal(id = "hocal") {
      (제목·시각을 실어 보내 미리 채웁니다). */
   const linkTo = (x, day) => CO.linkTo(x, day, appMode);
 
-  /* 일기 아이콘 — 공책 모양. 누르면 그날 일기로 (여러 편이면 첫 편) */
-  const DIARY_SVG =
-    '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">' +
-      '<rect x="3" y="1.5" width="10" height="13" rx="1.6" fill="currentColor"/>' +
-      '<rect x="5.2" y="1.5" width="1" height="13" fill="rgba(0,0,0,.28)"/>' +
-      '<rect x="7.4" y="4.6" width="3.8" height="1" rx=".5" fill="#fff" opacity=".85"/>' +
-      '<rect x="7.4" y="6.8" width="2.8" height="1" rx=".5" fill="#fff" opacity=".85"/>' +
-    "</svg>";
+  /* 일기 아이콘 — 펼친 책 (블로그 달력 notes-diarymark.js 와 같은 그림). 누르면 그날 일기로 */
+  const DIARY_SVG = BOOK_SVG;
   function diaryIcon(list, day) {
     if (!list || !list.length) return "";
     const first = { id: list[0].id, cat: "diary", t: list[0].title };

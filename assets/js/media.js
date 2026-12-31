@@ -1,4 +1,4 @@
-// ─── BLOG ▸ NEWS · RESEARCH ▸ YouTube ──────────────────────────────────
+// ─── INFO ▸ NEWS · RESEARCH ▸ YouTube ──────────────────────────────────
 //
 //   경기연구원 남지현이 나온 언론 기사와 유튜브 영상.
 //   목록은 assets/data/news/me-news.json · me-youtube.json 에 있습니다.
@@ -9,7 +9,7 @@
 //   media.html?tab=news | media.html?tab=youtube
 
 const TABS = {
-  news:    { file: "news",    eye: "Press &amp; Media", title: "NEWS",    lead: "경기연구원 남지현이 나온 언론 기사입니다. 제목을 누르면 기사 원문이 새 창으로 열립니다." },
+  news:    { file: "news",    eye: "Info", title: "NEWS",    lead: "경기연구원 남지현이 나온 언론 기사입니다. 제목을 누르면 기사 원문이 새 창으로 열립니다." },
   youtube: { file: "youtube", eye: "Research", title: "YOUTUBE", lead: "경기연구원 남지현이 발표·토론·인터뷰로 나온 영상입니다. 그림을 누르면 이 자리에서 재생됩니다." },
 };
 

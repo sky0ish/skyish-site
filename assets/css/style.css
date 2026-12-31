@@ -3414,3 +3414,12 @@ th[aria-sort] .fb-sort__a { color: var(--teal); }
 .td__pk input { width: 18px; height: 18px; flex: none; accent-color: var(--teal); }
 .td__pk .td__text { cursor: pointer; }
 .td.is-picked { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(79,157,146,.18); }
+
+/* 달력 — 일기 쓴 날의 책 아이콘 (칸 오른쪽 위) */
+.ccell { position: relative; }
+.ccell .cdiary { position: absolute; top: 4px; right: 5px; line-height: 0; padding: 2px; border-radius: 5px; color: #223a7a; }
+.ccell .cdiary:hover { background: #e6ecf8; }
+.ccell.out .cdiary { opacity: .45; }
+.hoc .hodi svg { width: 18px; height: 15px; }
+.hocal--app .hoc .hodi svg { width: 18px; height: 15px; }
+@media (max-width: 700px) { .ccell .cdiary { top: 2px; right: 1px; } .ccell .cdiary svg { width: 15px; height: 13px; } }
