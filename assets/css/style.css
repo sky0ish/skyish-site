@@ -3423,3 +3423,17 @@ th[aria-sort] .fb-sort__a { color: var(--teal); }
 .hoc .hodi svg { width: 18px; height: 15px; }
 .hocal--app .hoc .hodi svg { width: 18px; height: 15px; }
 @media (max-width: 700px) { .ccell .cdiary { top: 2px; right: 1px; } .ccell .cdiary svg { width: 15px; height: 13px; } }
+
+/* 글쓰기 창 — 다이어리 스티커 */
+.nstk { margin: .45rem 0 .2rem; }
+.nstk[hidden], .nstk__pan[hidden] { display: none; }
+.nstk__bar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.nstk__btn { font: 600 .82rem var(--font-body); padding: .35rem .9rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: inherit; cursor: pointer; }
+.nstk__btn[aria-expanded="true"] { border-color: var(--teal); color: var(--teal-text); }
+.nstk__on { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.nstk__pan { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 2px; margin-top: .5rem; padding: .6rem; border: 1px solid var(--line-soft); border-radius: 12px; background: #fff; }
+.nstk__pan button { height: 50px; border: 0; border-radius: 10px; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.nstk__pan button:hover { background: var(--paper-2); transform: scale(1.12); }
+.stkin { display: inline-block; vertical-align: middle; margin: 0 2px; line-height: 0; }
+.ccell .cstk { margin-top: auto; display: flex; gap: 2px; justify-content: flex-end; line-height: 0; }
+@media (max-width: 700px) { .ccell .cstk svg { width: 16px; height: 16px; } }

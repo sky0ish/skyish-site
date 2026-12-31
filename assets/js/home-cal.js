@@ -12,7 +12,7 @@ import { sb, currentUser, myProfile } from "../../auth/auth.js";
 import * as GC from "./gcal.js?v=202610040700";
 import { dropMirrors } from "./cal-merge.js?v=202609010300";
 import * as CO from "./cal-open.js?v=202609301200";
-import { BOOK_SVG } from "./notes-diarymark.js?v=202612311640";
+import { BOOK_SVG } from "./notes-diarymark.js?v=202612311700";
 
 const OWNERS = ["whlove@gmail.com", "skyish76@gmail.com"];
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];

@@ -1,7 +1,9 @@
 // ─── 블로그 달력 — 일기를 쓴 날 칸의 오른쪽 위에 책 아이콘 ───
 //   「특정날에 다이어리를 쓰면 다이어리 마크가 해당 박스의 오른쪽 위에」
+//   그날 일기에 붙인 스티커도 칸 아래에 셋까지 보여 줍니다.
 //   어느 게시판을 보고 있든(일정만 보고 있어도) 표시합니다. 누르면 그날 일기가 열립니다.
 import { sb, currentUser } from "../../auth/auth.js";
+import { svgOf, stickersIn } from "./sticker-art.js?v=202612311700";
 
 /** 펼친 책 — 홈 달력(home-cal.js)의 것과 같은 그림 */
 export const BOOK_SVG =
@@ -20,14 +22,14 @@ export async function initDiaryMarks() {
     const cells = [...box.querySelectorAll(".ccell[data-day]")];
     if (!cells.length) return;
     const my = ++seq;
-    const r = await sb.from("notes").select("id,title,event_date").eq("category", "diary")
+    const r = await sb.from("notes").select("id,title,body,event_date").eq("category", "diary")
       .gte("event_date", cells[0].dataset.day).lte("event_date", cells[cells.length - 1].dataset.day + "T23:59:59")
       .order("created_at", { ascending: true });
     if (r.error || my !== seq) return;                 // 그새 다른 달로 넘겼으면 버립니다
     const by = {};
     (r.data || []).forEach((n) => { const k = String(n.event_date || "").slice(0, 10); (by[k] = by[k] || []).push(n); });
     cells.forEach((c) => {
-      const old = c.querySelector(".cdiary"); if (old) old.remove();
+      c.querySelectorAll(".cdiary, .cstk").forEach((x) => x.remove());
       const list = by[c.dataset.day];
       if (!list) return;
       const a = document.createElement("a");
@@ -41,6 +43,12 @@ export async function initDiaryMarks() {
         if (b) { e.preventDefault(); b.click(); }
       });
       c.appendChild(a);
+      const st = [...new Set(list.flatMap((n) => stickersIn((n.title || "") + "\n" + (n.body || "")).map((x) => x.k)))].slice(0, 3);
+      if (st.length) {
+        const g = document.createElement("span");
+        g.className = "cstk"; g.innerHTML = st.map((k) => svgOf(k, 24)).join("");
+        c.appendChild(g);
+      }
     });
   }
   let seen = null;
