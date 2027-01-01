@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30 10:57",
+ "updated": "2027-01-01 10:57",
  "note": "경기연구원 남지현이 이름으로 나온 기사. 처음 목록은 기사마다 열어 확인했습니다. hide 에 주소를 넣으면 다시 들어오지 않습니다.",
  "hide": [],
  "items": [
@@ -848,6 +848,15 @@
    "via": "구글뉴스"
   },
   {
+   "t": "경기도, 반지하주택 문제 해결 위해 국회의원 7명과 공동 개최",
+   "u": "https://news.google.com/rss/articles/CBMiQkFVX3lxTFBLSWdzdnJEUXBZUWRRcFRBSHVDRTFPUHZ1VEdDR0owZElLeURxN3VvaUVxMjk4Y3F6S01ZMURRWjZxZw?oc=5",
+   "d": "2024-07-05",
+   "src": "IBS뉴스",
+   "s": "",
+   "role": "경기연구원 남지현",
+   "via": "구글뉴스"
+  },
+  {
    "t": "도내 반지하 8861호 비만 오면 ‘침수주택’",
    "u": "https://www.yonginilbo.com/news/article.html?no=105042",
    "d": "2024-05-13",
@@ -1241,6 +1250,15 @@
    "src": "연합뉴스",
    "s": "",
    "role": "남지현 연구위원",
+   "via": "구글뉴스"
+  },
+  {
+   "t": "박옥분 도의원, “정자동 중심상가 기재부 소속 공유지를 시민의 품으로 돌려달라!”",
+   "u": "https://news.google.com/rss/articles/CBMiQEFVX3lxTE9mZnlUSVZiMUtBUTBRRjBhYXByWDhDSng4Uk1CTWNrc3RqTlprbE5xQ2RFdE9XWHl5dHZwaFpBSzM?oc=5",
+   "d": "2018-11-30",
+   "src": "수원화성신문",
+   "s": "",
+   "role": "경기연구원 남지현",
    "via": "구글뉴스"
   },
   {
