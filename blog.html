@@ -46,12 +46,14 @@
     import { initAutoPeople } from "./assets/js/notes-people.js?v=202612311640";
     import { initDiaryMarks } from "./assets/js/notes-diarymark.js?v=202612311700";
     import { initStickers } from "./assets/js/notes-stickers.js?v=202612311700";
+    import { initNoteMap } from "./assets/js/notes-map.js?v=202701021900";
     import { initQuotes } from "./assets/js/notes-quotes.js?v=202612311730";
     import { initNoteDate } from "./assets/js/notes-date.js?v=202612311800";
     import { initNoteAlbum } from "./assets/js/notes-album.js?v=202612311800";
     initNotes();
     initNoteDate();                          // 일기 날짜 고르기
     initNoteAlbum().catch(() => {});         // 붙인 사진을 앨범에 담기
+    initNoteMap();                           // 글 안의 주소를 지도로
     initQuotes().catch(() => {});            // 문장들·Writing 으로 보내기
     initStickers();                          // 다이어리 스티커
     initAutoPeople().catch(() => {});        // 글에서 만난 사람 찾아 넣기
