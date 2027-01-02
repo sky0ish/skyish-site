@@ -559,3 +559,9 @@
   .plist { height: auto; max-height: 340px; }
   .maprow.tall .plist { max-height: none; }
 }
+
+/* 끌어다 놓기 — 끄는 동안 놓을 수 있는 레이어를 알려 줍니다 */
+.plrow[draggable="true"] { cursor: grab; }
+.layers.target { border-color: #4f9d92; box-shadow: 0 0 0 2px rgba(79,157,146,.18); }
+.layers.target .ly.over { background: #d9efeb; outline: 2px dashed #4f9d92; color: #1f5f55; }
+.layers.busy { opacity: .6; cursor: progress; }
