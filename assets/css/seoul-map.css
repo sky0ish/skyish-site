@@ -759,3 +759,9 @@
 .mapbox { isolation: isolate; }
 .fpop a { display: block; }
 .fpop .fpcat { display: block; }
+
+/* 레이어 이름 — 누르면 그 레이어만 */
+.layers .ly[data-id] .lynm { cursor: pointer; }
+.layers .ly[data-id] .lynm:hover { color: #2f7d6f; text-decoration: underline; text-underline-offset: 3px; }
+
+.fpop .fpaddr { display: block; margin-top: 4px; font-size: .8rem; color: #6b6455; }
