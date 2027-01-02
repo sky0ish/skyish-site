@@ -17,47 +17,35 @@
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030200">
+  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030500">
   <link rel="stylesheet" href="assets/css/theme-maps.css?v=202610181700">
   <style>
-    /* ── 배너 — 도시 야경 사진 위에 도쿄 스카이라인 (u-tokyo.kr MAP 과 같은 배너) ── */
+    /* ── 배너 — 서울 야경 사진 위에 서울 스카이라인 그림 ── */
     .banner {
-      position: relative; overflow: hidden; padding-bottom: 0;
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: clamp(190px, 13vw, 300px);
       margin-top: 76px;                       /* 고정 헤더 높이만큼 */
-      background:
-        linear-gradient(rgba(10,16,30,.58), rgba(12,18,32,.70)),
-        url('assets/img/map-night.jpg?v=1') center top/cover #0b1428;
+      background: url('assets/img/map-seoul-night.jpg?v=1') center 22%/cover #06122c;
     }
-    /* 도시 불빛 번짐 */
-    .banner::before {
-      content: ""; position: absolute; left: 64%; bottom: 30px;
-      width: 260px; height: 120px; transform: translateX(-50%); z-index: 1;
-      background: radial-gradient(ellipse at center, rgba(255,238,198,.85) 0%, rgba(255,182,110,.36) 32%, transparent 70%);
-    }
-    .banner .binner {
-      position: relative; z-index: 3; max-width: 1180px; margin: 0 auto;
-      padding: 26px var(--gutter) 0;
-    }
+    .banner .binner { position: relative; z-index: 2; padding: clamp(16px, 1.7vw, 34px) 3.8vw 0; }
     .banner .en {
-      font-family: Georgia, serif; font-style: italic; font-size: 13px; letter-spacing: .14em;
-      color: #e8c876; display: block; margin-bottom: 3px; text-shadow: 0 1px 10px rgba(0,0,0,.5);
+      font-family: Georgia, serif; font-style: italic; font-size: clamp(13px, 1vw, 19px); letter-spacing: .1em;
+      color: #f0b96a; display: block; margin-bottom: 4px; text-shadow: 0 1px 10px rgba(0,0,0,.6);
     }
     .banner h1 {
-      font-family: 'Noto Serif KR', serif; font-size: 27px; font-weight: 600;
-      color: #fdf6ea; text-shadow: 0 2px 22px rgba(0,0,0,.75); margin: 0;
+      font-family: 'Noto Serif KR', serif; font-size: clamp(27px, 2vw, 42px); font-weight: 600;
+      color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.75); margin: 0;
     }
-    /* 아래줄 : 왼쪽으로 뻗는 흰 선 — 오른쪽 도쿄 스카이라인 */
-    .skyrow {
-      position: relative; z-index: 3; max-width: 1180px; margin: -6px auto 0;
-      padding: 0 var(--gutter) 14px; display: flex; align-items: flex-end;
-    }
+    /* 아래줄 : 왼쪽으로 뻗는 흰 선 — 오른쪽 서울 스카이라인 */
+    .skyrow { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 10px; padding: 0 3.1vw clamp(12px, 1.2vw, 24px) 3.8vw; }
     .ssline {
-      flex: 1; height: 3px; background: rgba(255,255,255,.92); border-radius: 2px;
-      margin-bottom: 5px; box-shadow: 0 1px 6px rgba(0,0,0,.35);
+      flex: 1; height: 4px; background: #fff; border-radius: 3px;
+      margin-bottom: 2px; box-shadow: 0 1px 6px rgba(0,0,0,.35);
     }
     .ssky {
-      flex: none; height: 96px; width: auto; display: block;
-      filter: brightness(0) invert(1) drop-shadow(0 1px 6px rgba(0,0,0,.45)); opacity: .96;
+      flex: none; width: clamp(290px, 22vw, 500px); height: auto; display: block;
+      filter: drop-shadow(0 1px 5px rgba(0,0,0,.5));
     }
     /* 갈래 단추와 설명을 한 줄에 — 그만큼 지도를 크게 씁니다 */
     .maphead {
@@ -93,12 +81,12 @@
       .mapnote { min-width: 0; }
     }
     @media (max-width: 680px) {
-      .banner::before { left: 62%; bottom: 34px; width: 150px; }
-      .banner .binner { padding-top: 20px; }
-      .banner h1 { font-size: 21px; }
-      .skyrow { padding-bottom: 12px; margin-top: -4px; }
-      .ssky { height: 60px; }
-      .ssline { height: 2px; margin-bottom: 3px; }
+      .banner { height: 170px; background-position: 78% 22%; }
+      .banner .binner { padding: 18px 16px 0; }
+      .banner h1 { font-size: 23px; }
+      .skyrow { padding: 0 14px 12px 16px; gap: 6px; }
+      .ssky { width: 190px; }
+      .ssline { height: 2px; margin-bottom: 1px; }
       .maprow { height: clamp(380px, 60vh, 560px); }
     }
   </style>
@@ -114,7 +102,7 @@
       </div>
       <div class="skyrow">
         <span class="ssline"></span>
-        <img class="ssky" src="assets/img/tokyo-skyline.png" alt="도쿄 스카이라인">
+        <img class="ssky" src="assets/img/seoul-line.png?v=1" alt="서울 스카이라인">
       </div>
     </div>
 
@@ -136,11 +124,11 @@
   <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
   <script src="assets/js/main.js?v=202610051200" defer></script>
   <script type="module">
-    import { initMap } from "./assets/js/seoul-map.js?v=202701030200";
+    import { initMap } from "./assets/js/seoul-map.js?v=202701030500";
     initMap();
 
     /* 브라우저가 옛 화면을 들고 있으면 한 번만 새로 엽니다 — Ctrl+F5 를 안 눌러도 되게 */
-    const mine = "202701030200";
+    const mine = "202701030500";
     fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
       const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
       if (!v || v === mine || sessionStorage.getItem("map-v") === v) return;
