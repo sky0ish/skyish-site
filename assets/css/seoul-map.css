@@ -567,3 +567,14 @@
 .layers.busy { opacity: .6; cursor: progress; }
 .plitem.over { background: #e4f3f0; }
 .plcat.over { background: #bfe3dc; }
+
+/* 레이어 지우기 · 되살리기 */
+.layers .ly .lyx { flex: none; padding: 0 2px; color: #a89f8b; }
+.layers .ly .lyx:hover, .layers .ly .lyx:focus-visible { color: #b3453b; }
+.lytrash { margin-top: 4px; font-size: 10px; color: #8b8474; }
+.lytrash[hidden] { display: none; }
+.lytrash summary { cursor: pointer; }
+.lytrash div { display: flex; align-items: center; gap: 4px; padding: 3px 0 0 8px; }
+.lytrash span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lytrash button { flex: none; padding: 2px 6px; border: 1px solid #cfc6b0; border-radius: 5px; background: #fff;
+  color: #2f7d6f; font-family: inherit; font-size: 10px; cursor: pointer; }
