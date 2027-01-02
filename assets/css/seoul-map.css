@@ -512,3 +512,50 @@
 .apgrp:hover { border-color: #4f9d92; color: #2f7d6f; }
 .apgrp.on { background: #4f9d92; border-color: #4f9d92; color: #fff; }
 .apsubs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ── 레이어 판 — 지도 높이에 묶고, 넘치면 판 안에서 내려 봅니다 ── */
+.mapside { min-height: 0; }
+.layers { box-sizing: border-box; max-height: 100%; min-height: 0;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #c9bfa5 #f6f2e8; }
+.layers > * { flex: none; }
+.lynm { min-width: 0; overflow-wrap: anywhere; }
+.ly .lyn + .lyx { margin-left: 3px; }
+.lynm + .lyx { margin-left: auto; }
+
+/* 제목을 적어 레이어 더하기 */
+.lyadd { display: flex; gap: 4px; margin-top: 5px; }
+.lyadd[hidden] { display: none; }
+.lyadd input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #cfc6b0; border-radius: 5px;
+  background: #fff; font-family: inherit; font-size: 10.5px; color: #2f2a1d; }
+.lyadd input:focus { outline: 0; border-color: #4f9d92; }
+.lyadd button { flex: none; padding: 4px 6px; border: 1px solid #4f9d92; border-radius: 5px;
+  background: #4f9d92; color: #fff; font-family: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.lyadd button:hover { background: #3f8a80; }
+
+/* 왼쪽 목록 — 켜 둔 맛집지도 층의 장소 */
+.plfood { flex: 1; min-width: 0; padding: 5px 2px; border: 0; background: transparent; cursor: pointer;
+  text-align: left; font-family: inherit; color: #2f2a1d; }
+.plfood b, .plfood small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plfood b { font-size: 11.5px; font-weight: 600; }
+.plfood small { margin-top: 1px; font-size: 10px; color: #8b8474; }
+.plfood.on b { color: #2f7d6f; }
+.plrow:has(.plfood.on) { background: #eef5f4; }
+
+@media (min-width: 1101px) {
+  .mapside { width: 384px; }
+  .layers { width: 176px; }
+}
+/* 좁은 화면 — 지도 · 레이어 · 목록을 차례로 쌓고, 지도는 눌리지 않게 합니다 */
+@media (max-width: 1100px) {
+  .maprow, .maprow.tall { height: auto !important; }
+  .mapbox { flex: none; width: 100%; }
+  .mapside { width: 100%; height: auto; flex-direction: column; padding: 10px 12px 12px; }
+  .layers { width: 100%; max-height: 300px; flex-direction: column; flex-wrap: nowrap;
+    align-items: stretch; gap: 1px; }
+  .lyboxes { flex-direction: row; flex-wrap: wrap; gap: 2px 8px; }
+  .lyboxes .lyall { width: 100%; }
+  .lyall, .lysel { width: 100%; }
+  .plist { height: auto; max-height: 340px; }
+  .maprow.tall .plist { max-height: none; }
+}
