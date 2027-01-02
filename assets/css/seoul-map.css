@@ -765,3 +765,27 @@
 .layers .ly[data-id] .lynm:hover { color: #2f7d6f; text-decoration: underline; text-underline-offset: 3px; }
 
 .fpop .fpaddr { display: block; margin-top: 4px; font-size: .8rem; color: #6b6455; }
+
+/* 사각형으로 골라 옮기기 */
+.boxbtn { bottom: 84px; }
+.boxbtn[hidden], .boxpan[hidden] { display: none; }
+.boxveil { position: absolute; inset: 0; z-index: 900; cursor: crosshair; touch-action: none; background: rgba(43,125,233,.04); }
+.boxveil i { display: none; position: absolute; box-sizing: border-box; border: 2px dashed #2b7de9; background: rgba(43,125,233,.12); }
+.cmark.boxed b { background: #2b7de9 !important; color: #fff !important; }
+.cmark.boxed > i { outline: 3px solid #2b7de9; outline-offset: 2px; }
+.boxpan { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 710; width: min(430px, calc(100% - 130px)); padding: 12px 14px; box-sizing: border-box;
+  border: 1px solid #cfc6b0; border-radius: 12px; background: #fff; color: #2f2a1d; font-size: 13.5px; box-shadow: 0 6px 22px rgba(0,0,0,.22); }
+.bxhead { display: flex; align-items: flex-start; gap: 8px; }
+.bxhead b { flex: 1; line-height: 1.5; word-break: keep-all; }
+.bxhead small { display: block; font-weight: 400; color: #6b6455; }
+.bxno { flex: none; border: 0; background: none; font-size: 15px; color: #6b6455; cursor: pointer; padding: 2px 6px; }
+.boxpan details { margin: 6px 0; font-size: 12.5px; }
+.boxpan summary { cursor: pointer; }
+.bxlist { max-height: 150px; overflow-y: auto; margin-top: 5px; padding: 4px 8px; border: 1px solid #e6dfcb; border-radius: 8px; }
+.bxlist label { display: flex; align-items: center; gap: 7px; padding: 4px 0; cursor: pointer; }
+.bxgo { display: flex; gap: 7px; margin-top: 8px; }
+.bxgo select { flex: 1; min-width: 0; padding: 8px; border: 1px solid #cfc6b0; border-radius: 8px; background: #fff; font: inherit; }
+.bxmove { flex: none; padding: 8px 16px; border: 0; border-radius: 8px; background: #2f7d6f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.bxredo { margin-top: 8px; padding: 6px 12px; border: 1px solid #cfc6b0; border-radius: 99px; background: #fff; color: #4a453a; font: inherit; font-size: 12.5px; cursor: pointer; }
+.boxpan button:disabled { opacity: .5; cursor: progress; }
+@media (max-width: 600px) { .boxpan { left: 10px; right: 66px; width: auto; transform: none; } .bxgo select { font-size: 16px; } }

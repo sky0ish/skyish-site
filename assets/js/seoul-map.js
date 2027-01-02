@@ -430,6 +430,10 @@ const SHELL = `
         <button type="button" class="mebtn" id="meBtn" title="내 위치 보기" aria-label="내 위치 보기">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>
         </button>
+        <button type="button" class="mebtn boxbtn" id="boxBtn" title="사각형으로 골라 한꺼번에 옮기기" aria-label="사각형으로 골라 한꺼번에 옮기기" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="14" stroke-dasharray="3.2 2.6"/><circle cx="9" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.7" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div class="boxpan" id="boxPan" hidden></div>
         <div class="memsg" id="meMsg" role="status" hidden></div></div>
       <aside class="mapside">
         <div class="layers" id="mlayers">
@@ -822,7 +826,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   }
 
   /** 맛집지도에 박힌 장소를 표로 옮겨 적으면서 새 레이어에 넣습니다 */
-  async function moveOut(L2, n, to) {
+  async function moveOut(L2, n, to, quick) {
     const p = L2.places[n], c = CUSTOM[to];
     const t = embedOf(to);
     const grp = t ? (t.grp || "hot") : grpOf(to, MULTI ? L2.grp || "hot" : GRP);
@@ -830,7 +834,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       grp, category: t || c ? GROUPS[grp].first : to,
       org: t ? to : c ? LY_MARK + c.name : "ALL",
       post_id: embedId(L2, n),
-      name: p.n, address: p.a || await addrOf(p.lat, p.lng), note: p.d || null,
+      name: p.n, address: p.a || await pinAddr(p, quick), note: p.d || null,
       lat: p.lat, lng: p.lng,
       owner_name: "", owner_admin: isAdmin, created_by: user.id,
     });
@@ -2075,6 +2079,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     firstFit = false;
   }
 
+  let boxAgain = null;                           // 사각형으로 골라 둔 것이 있으면 다시 그린 뒤 맞춥니다
   let drawTurn = 0;
   function draw() {
     const turn = ++drawTurn;
@@ -2097,6 +2102,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       });
       drawList();
       syncForm();
+      if (boxAgain) boxAgain();
       /* 처음 한 번만 서울 중구~양재를 담아 보여 드립니다.
          자료가 전국으로 퍼지면 자동으로 전부 맞추는 것이 오히려 불편합니다 —
          보시던 자리를 지키고, 전체를 보고 싶으실 땐 「전체 보기」를 누르시면 됩니다. */
@@ -2902,10 +2908,12 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     return { pin: embedId(L2, n), home: EM_MARK + L2.key, grp: GRP_LEG[L2.grp] ? L2.grp : "hot", to,
       name: p.n, note: p.d || "", address: p.a || "", memory: "", lat: p.lat, lng: p.lng };
   }
-  async function pinAddr(p) {
+  /* quick : 한꺼번에 많이 옮길 때 — 카카오가 모르는 해외 장소는 좌표만 적습니다 (공개 서버에 몰아 묻지 않으려고) */
+  async function pinAddr(p, quick) {
     const list = await kakaoAsk((S, cb) => new S.Geocoder().coord2Address(p.lng, p.lat, cb)).catch(() => []);
     const k = list[0];
-    return (k && ((k.road_address && k.road_address.address_name) || (k.address && k.address.address_name))) || addrOf(p.lat, p.lng);
+    return (k && ((k.road_address && k.road_address.address_name) || (k.address && k.address.address_name))) ||
+      (quick ? `위도 ${p.lat.toFixed(5)}, 경도 ${p.lng.toFixed(5)}` : addrOf(p.lat, p.lng));
   }
   /** 다시 그린 뒤 — 다른 창에서 고쳤거나 자리를 옮겼으면 칸의 내용도 맞춥니다 */
   function syncForm() {
@@ -3062,6 +3070,159 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     catch (e) { msg.textContent = "저장하지 못했습니다: " + (e && e.message ? e.message : e); }
     lock.forEach((b) => { b.disabled = false; });
   });
+
+  /* ── 사각형으로 골라 한꺼번에 옮기기 ──
+     끌어서 그리거나, 두 모서리를 차례로 누릅니다. 지금 지도에 보이는 장소만 고릅니다. */
+  if (canAdd && !MULTI) {
+    const btn = el("boxBtn"), pan = el("boxPan"), Z = 17;
+    const at = (ll) => map.project(ll, Z);
+    let veil = null, frame = null, area = null, picks = [], off = new Set(), busy = false;
+    btn.hidden = false;
+
+    function collect() {
+      const has = (lat, lng) => area.contains(at(L.latLng(lat, lng)));
+      const out = [];
+      places.forEach((p, i) => { if (mayEdit(p) && markers[i] && has(p.lat, p.lng)) out.push({ id: "r" + p.id, name: p.name, p, mark: markers[i] }); });
+      if (isAdmin) foodAll.forEach((L2) => {
+        const m = foodMade[L2.key];
+        if (m && map.hasLayer(m.g)) m.marks.forEach((mk, n) => {
+          const q = L2.places[n];
+          if (m.g.hasLayer(mk) && has(q.lat, q.lng)) out.push({ id: "p" + embedId(L2, n), name: q.n, L2, n, mark: mk });
+        });
+      });
+      return out;
+    }
+    const face = (x) => x.mark.getElement() && x.mark.getElement().querySelector(".cmark");
+    const light = () => picks.forEach((x) => { const f = face(x); if (f) f.classList.toggle("boxed", !off.has(x.id)); });
+    const unlight = () => document.querySelectorAll("#cmap .cmark.boxed").forEach((f) => f.classList.remove("boxed"));
+    const left = () => picks.filter((x) => !off.has(x.id));
+
+    function stopDraw() { if (veil) veil.remove(); veil = null; btn.classList.remove("on"); }
+    function done() {
+      stopDraw(); unlight();
+      if (frame) map.removeLayer(frame);
+      frame = area = boxAgain = null; picks = []; off = new Set();
+      pan.hidden = true; pan.innerHTML = "";
+    }
+    function note(html) { pan.innerHTML = `<div class="bxhead"><b>${html}</b><button type="button" class="bxno" aria-label="닫기">✕</button></div>`; pan.hidden = false; }
+
+    function begin() {
+      done(); map.closePopup(); close();
+      btn.classList.add("on");
+      note("옮길 장소들이 들어가게 사각형을 그리세요 <small>끌어서 그리거나 두 모서리를 차례로 누르세요</small>");
+      veil = document.createElement("div"); veil.className = "boxveil";
+      const r = document.createElement("i"); veil.appendChild(r);
+      map.getContainer().appendChild(veil);
+      let a = null, held = false;
+      const pt = (e) => { const b = map.getContainer().getBoundingClientRect(); return L.point(e.clientX - b.left, e.clientY - b.top); };
+      const show = (b) => { r.style.cssText = `display:block;left:${Math.min(a.x, b.x)}px;top:${Math.min(a.y, b.y)}px;width:${Math.abs(a.x - b.x)}px;height:${Math.abs(a.y - b.y)}px`; };
+      const end = (b) => {
+        const c = [a, L.point(b.x, a.y), b, L.point(a.x, b.y)].map((q) => map.containerPointToLatLng(q));
+        stopDraw();
+        area = L.bounds(c.map(at));
+        frame = L.polygon(c, { color: "#2b7de9", weight: 2, dashArray: "6 5", fillOpacity: .06, interactive: false }).addTo(map);
+        boxAgain = () => { picks = collect(); panel(); };
+        boxAgain();
+      };
+      ["mousedown", "touchstart", "click", "dblclick"].forEach((t) => veil.addEventListener(t, (e) => e.stopPropagation()));
+      veil.addEventListener("touchend", (e) => e.preventDefault(), { passive: false });   // 뗀 자리의 단추가 잇따라 눌리지 않게
+      veil.addEventListener("pointerdown", (e) => {
+        e.stopPropagation(); e.preventDefault();
+        try { veil.setPointerCapture(e.pointerId); } catch (err) {}
+        held = true;
+        if (!a) a = pt(e);
+      });
+      veil.addEventListener("pointermove", (e) => { if (a) show(pt(e)); });
+      veil.addEventListener("pointerup", (e) => {
+        e.stopPropagation();
+        if (!a || !held) return;
+        held = false;
+        const b = pt(e);
+        if (Math.abs(a.x - b.x) > 8 && Math.abs(a.y - b.y) > 8) end(b);      // 아니면 첫 모서리로 두고 다음 누름을 기다립니다
+      });
+      const mine = veil;
+      map.once("zoomstart", () => { if (veil === mine && a) begin(); });               // 그리다 확대하면 모서리가 어긋나므로 처음부터
+    }
+
+    function panel(keepTo) {
+      unlight(); light();
+      const n = left().length, was = keepTo || (pan.querySelector("select") || {}).value || "";
+      const open = !!(pan.querySelector("details") || {}).open;
+      if (!picks.length) { note("이 사각형 안에 옮길 수 있는 장소가 없습니다"); addRedo(); return; }
+      const may = new Set(catsFor({ grp: GRP }).map(([k]) => k));
+      const tree = ["u", "f"].flatMap((sec) => rowsOf(sec)).filter((t) => isEmbed(t.id) || may.has(t.id));
+      pan.innerHTML = `<div class="bxhead"><b>${n}곳 골랐습니다</b><button type="button" class="bxno" aria-label="닫기">✕</button></div>
+        <details${open ? " open" : ""}><summary>고른 장소 보기 · 빼기</summary><div class="bxlist">${picks.map((x, i) =>
+          `<label><input type="checkbox" data-i="${i}"${off.has(x.id) ? "" : " checked"}>${esc(x.name)}</label>`).join("")}</div></details>
+        <div class="bxgo"><select aria-label="옮길 레이어"><option value="">옮길 레이어 고르기</option>${tree.map((t) => layerOpt(t.id, t.d)).join("")}</select>
+        <button type="button" class="bxmove">옮기기</button></div>`;
+      pan.hidden = false;
+      pan.querySelector("select").value = was;
+      pan.querySelectorAll(".bxlist input").forEach((c) => c.addEventListener("change", () => {
+        const x = picks[+c.dataset.i];
+        if (c.checked) off.delete(x.id); else off.add(x.id);
+        light(); pan.querySelector(".bxhead b").textContent = left().length + "곳 골랐습니다";
+      }));
+      pan.querySelector(".bxmove").addEventListener("click", () => send(pan.querySelector("select").value));
+      addRedo();
+    }
+    function addRedo() {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "bxredo"; b.textContent = "▭ 다시 그리기";
+      b.addEventListener("click", begin);
+      pan.appendChild(b);
+    }
+    /** 여섯 개씩 나누어 보냅니다 — 못 옮긴 것들의 까닭을 돌려줍니다 */
+    async function each(list, job) {
+      const bad = [];
+      for (let i = 0; i < list.length; i += 6) {
+        pan.querySelector(".bxhead b").textContent = `${Math.min(i + 6, list.length)} / ${list.length}곳 처리하는 중…`;
+        await Promise.all(list.slice(i, i + 6).map(async (x) => {
+          try { const { error } = await job(x); if (error) bad.push(error); else x.ok = true; } catch (e) { bad.push(e); }
+        }));
+      }
+      return bad;
+    }
+    async function send(to) {
+      if (busy) return;
+      if (!to) { pan.querySelector("select").focus(); return; }
+      const list = left().filter((x) => (x.p ? homeOf(x.p) : rootOf(EM_MARK + x.L2.key)) !== to);
+      if (!list.length) { pan.querySelector(".bxhead b").textContent = left().length ? "이미 그 레이어에 있습니다" : "고른 장소가 없습니다"; return; }
+      busy = true; boxAgain = null;
+      pan.querySelectorAll("button,select,input").forEach((b) => { b.disabled = true; });
+      /* 되돌릴 수 있게 옮기기 전 값을 표에서 읽어 둡니다 */
+      const ids = list.filter((x) => x.p).map((x) => x.p.id);
+      const old = {};
+      let bad;
+      const before = ids.length ? await sb.from("map_places").select("id,grp,category,org").in("id", ids) : { data: [] };
+      if (before.error) bad = [before.error];
+      else {
+        before.data.forEach((r) => { old[r.id] = { grp: r.grp, category: r.category, org: r.org }; });
+        bad = await each(list, (x) => (x.p ? setCat(x.p, to) : moveOut(x.L2, x.n, to, list.length > 5)));
+      }
+      const moved = list.filter((x) => x.ok), name = nameOf(to);
+      done();
+      if (moved.length && !isOn(to)) { setOn(to, true); lsWrite(LS_FOOD, [...foodOn]); }
+      await draw();
+      busy = false;
+      note(`${moved.length}곳을 「${esc(name)}」(으)로 옮겼습니다` + (bad.length ? `<small>${list.length - moved.length}곳은 옮기지 못했습니다: ${esc(why(bad[0]))}</small>` : ""));
+      if (!moved.length) return;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "bxredo"; b.textContent = "↶ 되돌리기";
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        moved.forEach((x) => { x.ok = false; });
+        const no = await each(moved, (x) => (x.p ? sb.from("map_places").update(old[x.p.id]).eq("id", x.p.id)
+          : sb.from("map_places").delete().eq("post_id", embedId(x.L2, x.n))));
+        await draw();
+        note(no.length ? `되돌리지 못한 곳이 ${no.length}곳 있습니다<small>${esc(why(no[0]))}</small>` : `${moved.length}곳을 제자리로 되돌렸습니다`);
+      });
+      pan.appendChild(b);
+    }
+    pan.addEventListener("click", (e) => { e.stopPropagation(); if (e.target.closest(".bxno") && !busy) done(); });
+    btn.addEventListener("click", () => { if (busy) return; if (veil) done(); else begin(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !busy && (veil || area)) done(); });
+  }
 
   window.addEventListener("resize", () => setTimeout(() => map.invalidateSize(), 120));
   tabHtml();
