@@ -6,7 +6,7 @@ if exist ".git\index.lock" goto busy
 git config gc.auto 0
 git add map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
 git diff --cached --quiet -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
-if errorlevel 1 git commit -m "MAP: find saved places nearby" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
+if errorlevel 1 git commit -m "MAP: open a place in Naver map" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
 echo.
 echo ---- pull ----
 git pull --rebase --autostash origin main

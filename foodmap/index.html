@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="맛집지도">
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701022330">
+<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030030">
 <style>
   :root { --top: 50px; --bot: 56px; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
     --ink: #2f2a1d; --line: #e6dfcb; --teal: #4f9d92; --hot: #c8552b; }
@@ -122,7 +122,7 @@
 
 <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
 <script type="module">
-  import { initMap } from "./assets/js/seoul-map.js?v=202701022330";
+  import { initMap } from "./assets/js/seoul-map.js?v=202701030030";
   import { currentUser } from "./auth/auth.js";
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
@@ -155,6 +155,7 @@
     $("bNear").hidden = $("bAdd").hidden = !add.classList.contains("on");
     /* 목록에서 고르면 판을 내려 지도를 보여 줍니다 */
     $("plist").addEventListener("click", (e) => { if (e.target.closest(".plname, .plfood")) sheet(""); });
+    document.addEventListener("near-map", () => sheet(""));
     $("nearBox").addEventListener("click", (e) => { if (e.target.closest(".nrgo, .nrmap")) sheet(""); });
     /* 내용 고치기를 누르면 고치는 칸을, 「지도에서 찍기」 를 누르면 지도를 보여 줍니다 */
     let was = add.classList.contains("editing"), wasPin = pin.classList.contains("on");
@@ -193,7 +194,7 @@
   $("instNo").addEventListener("click", () => { $("inst").hidden = true; try { localStorage.setItem("foodmap-inst", "1"); } catch (e) {} });
 
   /* 옛 화면을 들고 있으면 한 번만 새로 엽니다 */
-  const mine = "202701022330";
+  const mine = "202701030030";
   fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
     const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
     if (!v || v === mine || ss.get("fmap-v") === v) return;

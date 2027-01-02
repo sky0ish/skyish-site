@@ -841,3 +841,21 @@
 .nearno i { min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border: 2px solid #fff; border-radius: 99px; background: #c8552b; color: #fff; font: 700 11px/1 inherit; font-style: normal; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .nearno b { margin-bottom: 2px; padding: 2px 7px; border-radius: 99px; background: #fff; font-size: 11px; white-space: nowrap; color: #2f2a1d; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .nearhub { position: absolute; transform: translate(-50%, -50%); padding: 4px 8px; border: 2px solid #fff; border-radius: 99px; background: #2f2a1d; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+
+.nearrow .nrfind { border-color: #c8552b; background: #c8552b; color: #fff; font-weight: 700; padding: 7px 18px; }
+.nearrow .nrfind:hover { background: #b04620; border-color: #b04620; }
+.nrhead small { display: block; font-weight: 400; font-size: 12px; color: #4a5c57; }
+.nearbox.wait { opacity: .45; }
+
+#cmap.nearon .cmark { display: none; }
+.nearbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 720; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 120px); padding: 6px 6px 6px 16px;
+  border-radius: 99px; background: #2f2a1d; color: #fff; font-size: 13px; box-shadow: 0 3px 12px rgba(0,0,0,.3); box-sizing: border-box; }
+.nearbar[hidden] { display: none; }
+.nearbar b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nearbar button { flex: none; padding: 6px 12px; border: 0; border-radius: 99px; background: #fff; color: #2f2a1d; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+@media (max-width: 600px) { .nearbar { left: 54px; right: 10px; transform: none; max-width: none; justify-content: space-between; } }
+
+.pbtn.naver { background: #03794a; border-color: #03794a; color: #fff; }
+.pbtn.naver:hover { background: #02633c; border-color: #02633c; color: #fff; }
+.pbtn.fav:not(.on) { background: #fff; color: #7d5c12; }
+.pbtn.fav:not(.on):hover { background: #fdf6e6; }

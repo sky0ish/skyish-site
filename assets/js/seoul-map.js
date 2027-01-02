@@ -434,6 +434,7 @@ const SHELL = `
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="14" stroke-dasharray="3.2 2.6"/><circle cx="9" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.7" fill="currentColor" stroke="none"/></svg>
         </button>
         <div class="boxpan" id="boxPan" hidden></div>
+        <div class="nearbar" id="nearBar" hidden></div>
         <div class="memsg" id="meMsg" role="status" hidden></div></div>
       <aside class="mapside">
         <div class="layers" id="mlayers">
@@ -488,6 +489,7 @@ const SHELL = `
       <b>🧭 주변찾기</b>
       <span class="nrbtns"><button type="button" data-r="1">1km</button><button type="button" data-r="3">3km</button><button type="button" data-r="5">5km</button><button type="button" data-r="car">🚗 차로 10분</button></span>
       <span class="nrhub"><small>기준</small><button type="button" id="nrMe">◎ 내 위치</button><span id="nrSpots"></span><button type="button" id="nrKeep" title="지금 기준 위치에 이름을 붙여 이 기기에 저장합니다">＋ 위치 등록</button></span>
+      <button type="button" class="nrfind" id="nrFind">🔍 검색</button>
       <span class="nrsay" id="nrSay"></span>
     </div>
     <div class="nearbox" id="nearBox" hidden></div>
@@ -557,6 +559,7 @@ const SHELL = `
       <ul class="mways" id="pWays"></ul>
       <div class="pfoot" id="pFoot">
         <a class="pbtn" id="pMap" href="#" target="_blank" rel="noopener">구글 지도에서 보기</a>
+        <a class="pbtn naver" id="pNaver" href="#" target="_blank" rel="noopener">네이버 지도에서 보기</a>
         <a class="pbtn line" id="pDir" href="#" target="_blank" rel="noopener">길찾기 →</a>
         <a class="pbtn line" id="pPost" href="#" style="display:none;">관련 글 보기</a>
         <button class="pbtn fav" id="pFav" style="display:none;">☆ My Favorite</button>
@@ -2406,6 +2409,10 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       : p.owner_admin ? `<b>관리자</b>${when ? " · " + when : ""} 가 올린 장소입니다`
       : p.owner_name ? `<b>공유자(${esc(p.owner_name)})</b>${when ? " · " + when : ""} 가 올린 장소입니다`
       : (when ? when + " 에 올라온 장소입니다" : "");
+    /* 네이버 지도 — 같은 이름의 다른 지점이 나오지 않게 시·군·구를 앞에 붙여 찾습니다 */
+    const area = (String(p.address || "").match(/[가-힣]+(?:특별시|광역시|특별자치시|시|군|구)(?=\s|$)/g) || []).slice(-2).join(" ");
+    document.getElementById("pNaver").href = "https://map.naver.com/p/search/" + encodeURIComponent((area + " " + p.name.replace(/[()\[\]]/g, " ")).replace(/\s+/g, " ").trim());
+
     /* ── My Favorite ──
        올린 사람이나 관리자만 켜고 끕니다.
        종합 갈래에서 「My Favorite 만」 으로 골라 볼 수 있습니다. */
@@ -3134,14 +3141,19 @@ export async function initMap(mountId = "mapapp", opt = {}) {
      주소칸의 주소(또는 내 위치 · 등록해 둔 위치) 둘레에 저장해 둔 장소를 가까운 차례로 보여 줍니다.
      꺼 둔 레이어와 다른 게시판의 장소까지 찾습니다. */
   if (canAdd) {
-    const box = el("nearBox"), say = el("nrSay"), LS_SPOT = "skyish-map-spots";
+    L.Popup.mergeOptions({ autoPanPaddingTopLeft: [12, 64] });      // 말풍선이 위쪽 안내 띠에 가리지 않게
+    const box = el("nearBox"), bar = el("nearBar"), say = el("nrSay"), LS_SPOT = "skyish-map-spots";
     let hub = null, last = null, found = [], turn = 0;
     const g = L.layerGroup().addTo(map);
     const tell = (t) => { say.textContent = t; };
     const spots = () => lsRead(LS_SPOT, []);
-    const hubText = () => tell(hub ? `기준: ${hub.name}` : "");
+    const hubText = () => tell(hub ? `기준: ${hub.name}${hub.addr ? " — " + hub.addr : ""}` : "");
     hubOff = () => { if (hub) { hub = null; hubText(); drawSpots(); } };
-    function setHub(h) { hub = h; hubText(); drawSpots(); if (last) run(last); }
+    /* 기준을 고른 뒤 주소칸이 달라지면(직접 적든, 상호 후보를 고르든, 지도에서 찍든) 그 주소가 새 기준입니다 */
+    const formKey = () => el("apAddr").value.trim() + "|" + (picked ? picked.lat + "," + picked.lon : "");
+    let hubKey = "";
+    const fresh = () => { if (hub && formKey() !== hubKey) { hub = null; hubText(); drawSpots(); } };
+    function setHub(h) { hub = h; hubKey = formKey(); hubText(); drawSpots(); if (last) run(last); }
 
     function drawSpots() {
       el("nrMe").classList.toggle("on", !!hub && hub.me === true);
@@ -3174,8 +3186,10 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     el("apAddr").addEventListener("input", () => hubOff());
 
     /** 어디를 둘레로 찾을지 */
-    async function centre() {
-      if (hub) return hub;
+    async function centre(toKeep) {
+      fresh();
+      /* 위치를 등록할 때는, 이미 등록된 위치를 눌러 둔 상태여도 주소칸에 적은 주소를 먼저 봅니다 */
+      if (hub && !(toKeep && hub.spot && el("apAddr").value.trim())) return hub;
       const addr = el("apAddr").value.trim(), name = el("apName").value.trim();
       if (picked) return { name: addr || name || "찍은 자리", addr, lat: +picked.lat, lng: +picked.lon };
       if (editing && addr === (editing.p.address || "") && editing.p.lat) return { name: editing.p.name, addr, lat: editing.p.lat, lng: editing.p.lng, self: editing.p };
@@ -3185,10 +3199,10 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     }
     el("nrKeep").addEventListener("click", async () => {
       tell("위치를 확인하는 중…");
-      const c = await centre();
+      const c = await centre(true);
       hubText();
       if (!c) { tell("주소를 적거나 ［◎ 내 위치］ 를 누른 뒤 등록해주세요."); return; }
-      const name = (prompt(`이 위치를 무슨 이름으로 등록할까요?\n${c.addr || c.name}\n(이 기기에만 저장됩니다)`, c.me || c.spot ? "" : "") || "").trim().slice(0, 12);
+      const name = (prompt(`이 위치를 무슨 이름으로 등록할까요?\n${c.addr || c.name}\n(이 기기에만 저장됩니다)`, "") || "").trim().slice(0, 12);
       if (!name) return;
       lsWrite(LS_SPOT, spots().filter((s) => s.name !== name).concat({ name, addr: c.addr || c.name, lat: c.lat, lng: c.lng }));
       setHub({ name, addr: c.addr, lat: c.lat, lng: c.lng, spot: name });
@@ -3232,6 +3246,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       last = mode;
       el("nearRow").querySelectorAll("[data-r]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.r === mode));
       tell("찾는 중…");
+      box.classList.add("wait");
       try {
         const c = await centre();
         if (my !== turn) return;
@@ -3252,37 +3267,44 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     }
     function shut() {
       last = null; found = []; nearAgain = null; g.clearLayers();
+      map.getContainer().classList.remove("nearon"); bar.hidden = true;
+      box.classList.remove("wait");
       box.hidden = true; box.innerHTML = "";
       el("nearRow").querySelectorAll("[data-r]").forEach((b) => b.setAttribute("aria-pressed", "false"));
     }
     const far = (x) => (x.sec !== undefined ? `차로 ${Math.max(1, Math.round(x.sec / 60))}분 · ${km(x.road || x.m)}` : km(x.m));
     function show(c, mode) {
       const car = mode === "car";
+      box.classList.remove("wait");
       box.hidden = false;
-      box.innerHTML = `<div class="nrhead"><b>「${esc(c.name)}」 에서 ${car ? "차로 10분 안" : mode + "km 안"} — ${found.length}곳</b>` +
+      box.innerHTML = `<div class="nrhead"><b>「${esc(c.name)}」 에서 ${car ? "차로 10분 안" : mode + "km 안"} — ${found.length}곳${c.addr && c.addr !== c.name ? `<small>${esc(c.addr)}</small>` : ""}</b>` +
         (found.length ? '<button type="button" class="nrmap">지도에서 보기 ↑</button>' : "") + '<button type="button" class="nrno" aria-label="닫기">✕</button></div>' +
         (car ? '<p class="nrtip">길이 막히지 않을 때를 기준으로 한 어림 시간입니다. 막히는 시간에는 더 걸립니다.</p>' : "") +
         (found.length ? `<ol>${found.map((x, i) => `<li><button type="button" class="nrgo" data-i="${i}"><i>${i + 1}</i><span><b>${x.fav ? '<em class="nrfav">★</em> ' : ""}${esc(x.name)}</b>` +
           `<small>${esc([x.label, x.note].filter(Boolean).join(" · "))}</small></span><em>${far(x)}</em></button></li>`).join("")}</ol>`
           : `<p class="nrtip">저장해 둔 곳이 없습니다.${car || mode === "5" ? "" : " 더 넓게 찾아보세요."}</p>`);
       const at = [c.lat, c.lng];
+      /* 결과가 있는 동안은 다른 표시를 감춰 찾은 곳만 보이게 합니다 */
+      map.getContainer().classList.add("nearon");
+      bar.hidden = false;
+      bar.innerHTML = `<b>「${esc(c.name)}」 ${car ? "차로 10분" : mode + "km"} · ${found.length}곳</b><button type="button">✕ 닫기</button>`;
+      map.closePopup(); close();
       nearAgain = () => {
         g.clearLayers();
         if (!car) L.circle(at, { radius: +mode * 1000, color: "#c8552b", weight: 2, dashArray: "6 6", fillOpacity: .05, interactive: false }).addTo(g);
         if (!c.me) L.marker(at, { interactive: false, zIndexOffset: 1400, icon: L.divIcon({ className: "", iconSize: [0, 0], html: '<div class="nearhub">기준</div>' }) }).addTo(g);
         found.forEach((x, i) => {
           x.pin = L.marker([x.lat, x.lng], { zIndexOffset: 1000 - Math.min(i, 400), icon: L.divIcon({ className: "", iconSize: [0, 0],
-            html: `<div class="nearno"><i>${i + 1}</i>${seen(x) ? "" : `<b>${esc(x.name)}</b>`}</div>` }) }).addTo(g).on("click", () => go(x));
+            html: `<div class="nearno"><i>${i + 1}</i><b>${x.fav ? "★ " : ""}${esc(x.name)}</b></div>` }) }).addTo(g).on("click", () => go(x));
         });
       };
       nearAgain();
       const pts = found.map((x) => [x.lat, x.lng]).concat([at]);
       map.fitBounds(car ? L.latLngBounds(pts) : L.latLng(at).toBounds(+mode * 2000), { padding: [30, 30], maxZoom: 16 });
     }
-    /* 그 장소가 켜 둔 레이어라 이미 지도에 보이는가 */
+    /* 그 장소가 켜 둔 레이어라 지도에 표시가 있는가 — 있으면 그 표시의 안내를 그대로 엽니다 */
     const rowAt = (x) => (x.row ? places.findIndex((p) => p.id === x.row.id) : -1);
     const mkAt = (x) => { const m = x.L2 && foodMade[x.L2.key]; return m && map.hasLayer(m.g) && m.g.hasLayer(m.marks[x.n]) ? m.marks[x.n] : null; };
-    const seen = (x) => rowAt(x) >= 0 || !!mkAt(x);
     function go(x) {
       map.setView([x.lat, x.lng], Math.max(map.getZoom(), 16));
       mute = true;                                       // 기준으로 적어 둔 주소가 바뀌지 않게 합니다
@@ -3307,6 +3329,14 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       if (b.classList.contains("nrgo")) go(found[+b.dataset.i]);
     });
     el("nearRow").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (b) run(b.dataset.r); });
+    /* 검색 — 결과를 지도에서 바로 보여 줍니다 */
+    el("nrFind").addEventListener("click", async () => {
+      await run(last || "3");
+      if (!last) return;                                 // 기준을 못 찾았으면 안내 글을 보시게 그대로 둡니다
+      up();
+      document.dispatchEvent(new Event("near-map"));
+    });
+    bar.addEventListener("click", (e) => { e.stopPropagation(); if (e.target.closest("button")) { shut(); hubText(); } });
     drawSpots();
   }
 
