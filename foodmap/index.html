@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="맛집지도">
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030800">
+<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030900">
 <style>
   :root { --top: 50px; --bot: 56px; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
     --ink: #2f2a1d; --line: #e6dfcb; --teal: #4f9d92; --hot: #c8552b; }
@@ -122,7 +122,7 @@
 
 <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
 <script type="module">
-  import { initMap } from "./assets/js/seoul-map.js?v=202701030800";
+  import { initMap } from "./assets/js/seoul-map.js?v=202701030900";
   import { currentUser } from "./auth/auth.js";
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
@@ -194,7 +194,7 @@
   $("instNo").addEventListener("click", () => { $("inst").hidden = true; try { localStorage.setItem("foodmap-inst", "1"); } catch (e) {} });
 
   /* 옛 화면을 들고 있으면 한 번만 새로 엽니다 */
-  const mine = "202701030800";
+  const mine = "202701030900";
   fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
     const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
     if (!v || v === mine || ss.get("fmap-v") === v) return;
