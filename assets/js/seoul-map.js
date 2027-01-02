@@ -2489,7 +2489,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     if (addr === undefined) {
       try {
         box.textContent = "사진에 적힌 주소를 읽는 중… (처음 한 번은 10초 넘게 걸릴 수 있습니다)"; box.hidden = false;
-        const m = await import("./card-ocr.js?v=3");
+        const m = await import("./card-ocr.js?v=4");
         const file = await fetch(p.image_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); });
         addr = ((await m.readPhoto(file)) || {}).addr || "";
         shotSeen.set(p.image_url, addr);
@@ -2680,17 +2680,23 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   }
 
   /** 사진(파일이나 올려 둔 그림 주소)에 적힌 주소를 읽어 주소칸에 넣습니다. 이름·특징 칸은 비어 있을 때만 채웁니다 */
-  let shotTurn = 0;
+  let shotTurn = 0, shotJob = null, shotPut = {};        // 읽는 중인 일 · 사진이 채운 값(다음 사진이 바꿔도 되는 칸)
   async function photoAddr(src, addrId, msgId, more) {
     const $ = (id) => document.getElementById(id), box = $(addrId), was = box.value, mine = ++shotTurn;
     const say = (t) => { $(msgId).textContent = t; };
     const asked = typeof src === "string";
     try {
-      const m = await import("./card-ocr.js?v=3");
+      const m = await import("./card-ocr.js?v=4");
       if (asked) say("사진에서 주소를 읽는 중… (처음 한 번은 10초 넘게 걸릴 수 있습니다)");
       const file = asked ? await fetch(src).then((r) => { if (!r.ok) throw new Error("사진을 불러오지 못했습니다."); return r.blob(); }) : src;
       if (!asked) say("사진에 적힌 주소가 있는지 보는 중… (처음 한 번은 10초 넘게 걸릴 수 있습니다)");
       const r = await m.readPhoto(file);
+      /* 국내 주소는 카카오가 아는 정식 주소로 적습니다 */
+      for (const a of (r && r.addrs) || []) {
+        if (mine !== shotTurn || !koAddr(a)) break;
+        const k = (await kakaoAddr(koAddr(a)))[0];
+        if (k) { r.addr = k.display_name; break; }
+      }
       if (mine !== shotTurn) return;
       if (!r || !r.addr) { say(asked ? "사진에서 주소를 찾지 못했습니다. 주소를 직접 적어주세요." : "사진을 넣었습니다."); return; }
       if (box.value !== was) { say("사진에서 읽은 주소: " + r.addr + " (그 사이 주소칸을 고치셔서 넣지 않았습니다)"); return; }
@@ -2698,7 +2704,10 @@ export async function initMap(mountId = "mapapp", opt = {}) {
         box.value = r.addr;
         box.dispatchEvent(new Event("input", { bubbles: true }));
       }
-      for (const [id, v] of more || []) if (r[v] && !$(id).value.trim()) $(id).value = r[v];
+      for (const [id, v] of more || []) {
+        const now = $(id).value.trim();
+        if (r[v] && (!now || now === shotPut[id])) $(id).value = shotPut[id] = r[v];
+      }
       say("사진에서 주소를 읽어 넣었습니다. 번지 숫자가 맞는지 보고 저장해주세요." +
         (was.trim() && was.trim() !== r.addr ? " (전에 적혀 있던 주소: " + was.trim() + ")" : ""));
     } catch (e) {
@@ -2710,12 +2719,17 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   /** 일본 주소의 자리 — 국토지리원에서 번지까지 찾고, 없으면 OpenStreetMap 에서 (일본 주소가 아니면 undefined) */
   async function japanSpot(raw) {
     const t = String(raw || "").normalize("NFKC").replace(/[\u2010-\u2015\u2212]/g, "-").trim();
-    const zip = (t.match(/〒\s*(\d{3})-?(\d{4})/) || []).slice(1).join("");
-    const bare = t.replace(/〒\s*\d{3}-?\d{4}/g, " ").replace(/^\s*(日本|일본|Japan)\s*[,、]?\s*/i, "").replace(/\s+/g, " ").trim();
+    let zip = (t.match(/〒\s*(\d{3})-?(\d{4})/) || t.match(/(?:^|[\s,])(\d{3})-(\d{4})(?=[\s,]|$)/) || []).slice(1).join("");
+    const bare = t.replace(/〒\s*\d{3}-?\d{4}/g, " ").replace(/(^|[\s,])\d{3}-\d{4}(?=[\s,]|$)/g, "$1").replace(/^\s*(日本|일본|Japan)\s*[,、]?\s*/i, "").replace(/\s+/g, " ").trim();
     const ja = (bare.match(/^[^\dA-Za-z가-힣]*[都道府県市区町村][^\dA-Za-z가-힣]*\d+(?:\s*(?:丁目|番地|番|号|-)\s*\d+)*/) || [""])[0].replace(/\s+/g, "");
     if (!ja && !zip && !/^(일본|日本)|\bJapan\b|\bTokyo\b|\bOsaka\b|\bKyoto\b/i.test(t)) return undefined;
     const get = (u) => fetch(u, { headers: { Accept: "application/json" } }).then((r) => r.json()).catch(() => null);
     const tries = ja ? [ja] : [];
+    /* 한글로 적은 일본 주소는 동네까지만 찾아지므로, 그 동네 우편번호를 알아내 번지까지 찾습니다 */
+    if (!ja && !zip && /[가-힣]/.test(bare) && /\d/.test(bare)) {
+      const w = await get("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=ko&countrycodes=jp&q=" + encodeURIComponent(bare.replace(/[,\s]*\d.*$/, "")));
+      zip = (((w && w[0] && w[0].address && w[0].address.postcode) || "").match(/^(\d{3})-?(\d{4})$/) || []).slice(1).join("");
+    }
     if (!ja && zip) {
       const z = (((await get("https://zipcloud.ibsnet.co.jp/api/search?zipcode=" + zip)) || {}).results || [])[0];
       const town = z ? (z.address1 || "") + (z.address2 || "") + (z.address3 || "") : "";
@@ -2759,6 +2773,15 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     }
     return null;
   }
+  /** 국내 주소의 군더더기를 걷어냅니다 — 구글 지도에서 복사하면 「제주시 특별자치도, 조천읍 신북로 491-9 2 층」처럼 옵니다 */
+  const koAddr = (raw) => {
+    const t = String(raw || "").normalize("NFKC")
+      .replace(/^\s*(?:대한민국|한국)\s*,?\s*/, "").replace(/\s*,?\s*대한민국\s*$/, "")
+      .replace(/(\s)(?:특별자치도|특별자치시|특별시|광역시)\s*,?\s+/g, "$1")
+      .replace(/[,()]/g, " ").replace(/\s+/g, " ").trim();
+    const m = t.match(/^(.*?[가-힣](?:대로|로|길|동|리|가)\s*(?:\d+(?:번)?[가-하]?길\s*)?(?:지하\s*|산\s*)?\d+(?:-\d+)?)(?!\d|번?길)/);
+    return m && /^(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주)|[가-힣][시군구]\s/.test(m[1]) ? m[1] : "";
+  };
   async function geocode(raw) {
     const far = await latinSpot(raw);
     if (far !== undefined) return far;
@@ -2775,7 +2798,8 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     if (!base) return null;
     const jp = await japanSpot(base);
     if (jp !== undefined) return jp;
-    const ka = (await kakaoAddr(base))[0] || (await kakaoPlaces(base))[0];
+    const core = koAddr(base);
+    const ka = (core && (await kakaoAddr(core))[0]) || (await kakaoAddr(base))[0] || (await kakaoPlaces(base))[0];
     if (ka) return ka;
     const tries = [base];
     // 우편번호(06236 / 서울 06236)는 빼고
@@ -3107,7 +3131,11 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       prev.style.display = "";
       note.innerHTML = "사진 1장이 준비됐습니다. <b>다시 붙여넣으면 바뀝니다.</b>";
       shotTurn++;
-      if (quiet !== true) photoAddr(file, "apAddr", "apMsg", [["apName", "name"], ["apNote", "note"]]);
+      shotJob = null;
+      if (quiet !== true) {
+        const job = photoAddr(file, "apAddr", "apMsg", [["apName", "name"], ["apNote", "note"]]).finally(() => { if (shotJob === job) shotJob = null; });
+        shotJob = job;
+      }
       return true;
     };
     input.addEventListener("change", () => setFile(input.files[0]));
@@ -3121,7 +3149,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     zone.addEventListener("drop", (e) => setFile((e.dataTransfer?.files || [])[0]));
     // 붙여넣기 (화면 어디서 눌러도 이 칸에 들어갑니다)
     /* 가게 정보 캡처나 주소 이미지를 붙여넣으면 글자로 읽어 칸을 채웁니다 */
-    import("./card-ocr.js?v=3").then((m) => {
+    import("./card-ocr.js?v=4").then((m) => {
       const $ = (id) => document.getElementById(id), to = (id) => (t) => { $(id).textContent = t; };
       m.wireCard({ name: $("apName"), addr: $("apAddr"), note: $("apNote"), btn: $("apCard"), say: to("apMsg"), photo: setFile });
       m.wireCard({ name: $("eName"), addr: $("eAddr"), note: $("eNote"), btn: $("eCard"), say: to("eMsg") });
@@ -3186,7 +3214,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   let loaded = formNow0();
   function formNow0() { return JSON.stringify(["", "", "", "", 0, ""]); }
   function clearForm() {
-    shotTurn++;                                          // 읽던 사진이 있으면 그만둡니다
+    shotTurn++; shotJob = null; shotPut = {};            // 읽던 사진이 있으면 그만둡니다
     picked = null;
     if (window.__utkClearPin) window.__utkClearPin();
     ["apName", "apAddr", "apNote", "apMemo", "apImg"].forEach((id) => { el(id).value = ""; });
@@ -3326,10 +3354,17 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   });
 
   async function savePlace() {
+    /* 사진만 넣고 바로 누르셨으면, 다 읽기를 기다렸다가 이어서 올립니다 */
+    if (shotJob) {
+      const turn = shotTurn;
+      msg.textContent = "사진에서 가게 이름과 주소를 읽는 중… 다 읽으면 바로 올립니다.";
+      await shotJob.catch(() => {});
+      if (turn !== shotTurn) return;
+    }
     const name = el("apName").value.trim(), addr = el("apAddr").value.trim();
     const note = el("apNote").value.trim(), memo = el("apMemo").value.trim();
     const file = el("apImg").files[0] || null;
-    if (!name) { msg.textContent = "장소 이름을 적어주세요."; return; }
+    if (!name) { msg.textContent = file && addr ? "사진에서 가게 이름을 읽지 못했습니다. 이름만 적고 다시 눌러주세요." : "장소 이름을 적어주세요."; return; }
     if (!addr) { msg.textContent = editing && editing.p.pin && !editing.p.address ? "주소를 찾는 중입니다. 잠시 뒤 다시 눌러주세요." : "주소를 적어주세요."; return; }
     const ed = editing, old = ed && ed.p, pin1 = old && old.pin;
     const moved = ed && (regGrp !== ed.grp || regCat !== ed.cat);

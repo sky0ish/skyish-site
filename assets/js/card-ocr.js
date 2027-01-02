@@ -129,6 +129,8 @@ function parse(data) {
       /* 낱말 사이 띄어쓰기는 원래 줄을 따릅니다 */
       let n = up[0].r.t, cut = up[0].r.ws.slice(ws.length).map((w) => w.text.trim());
       while (cut.length) { const c = cut.pop(); if (n.endsWith(c)) n = n.slice(0, -c.length).trim(); }
+      const rest = up[0].r.t.slice(n.length).trim();
+      if (/[一-龥ぁ-んァ-ヶー]$/.test(n) && /^店/.test(rest)) n += "店";          // 떼어낸 끝말이 상호의 「店」 이면 되돌립니다
       out.name = junk(n);
     }
   }
@@ -162,7 +164,15 @@ export async function readCard(file) {
 
 /** 사진으로 넣은 그림에 글자가 많으면 읽어 옵니다 — 풍경·음식 사진이면 null */
 export async function readPhoto(file) {
-  return (await looksText(file).catch(() => false)) ? readCard(file) : null;
+  if (!(await looksText(file).catch(() => false))) return null;
+  const r = await readCard(file);
+  /* 주소는 언어를 나눠 한 번 더 꼼꼼히 읽습니다 — 줄이 바뀌며 잘린 주소도 바로잡습니다 */
+  try {
+    const { addressesInPhoto } = await import("./photo-addr.js?v=1");
+    const list = await addressesInPhoto(file);
+    if (list.length) { r.addr = list[0].slice(0, 160); r.addrs = list; }
+  } catch (e) { console.warn("주소를 다시 읽지 못해 처음 읽은 것을 씁니다", e); }
+  return r;
 }
 
 const imageOf = (dt) => {
