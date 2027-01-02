@@ -6,7 +6,7 @@ if exist ".git\index.lock" goto busy
 git config gc.auto 0
 git add map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
 git diff --cached --quiet -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
-if errorlevel 1 git commit -m "MAP: add every KML and KMZ map as layers" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
+if errorlevel 1 git commit -m "MAP: nest, merge and rename layers" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
 echo.
 echo ---- pull ----
 git pull --rebase --autostash origin main
