@@ -45,6 +45,7 @@ export function currentGroup() {
   return GROUPS[g] ? g : "hot";
 }
 
+let PAGE = "map.html";
 /** 배너 제목·안내글·탭 제목을 지금 갈래에 맞춥니다 */
 function applyGroupChrome(key) {
   const g = GROUPS[key];
@@ -61,7 +62,7 @@ function applyGroupChrome(key) {
   const row = document.getElementById("mapGroups");
   if (row) {
     row.innerHTML = GROUP_KEYS.map(k =>
-      `<a href="map.html?g=${k}"${k === key ? ' class="on" aria-current="page"' : ""}>${GROUPS[k].name}</a>`
+      `<a href="${PAGE}?g=${k}"${k === key ? ' class="on" aria-current="page"' : ""}>${GROUPS[k].name}</a>`
     ).join("");
   }
 }
@@ -121,10 +122,13 @@ const LY_MARK = "L:";
 /* 레이어 자체를 적어 두는 표식 줄 (장소가 아니라 지도·목록에는 안 나옵니다)
      org 「N:제목」  더한 레이어 — 장소가 없어도 모두에게 보이게
      org 「X:열쇠」  관리자가 지운 레이어 — 줄을 없애면 되살아납니다
-     org 「O:목록」  관리자가 끌어서 정한 레이어 차례 · 위아래 관계 · 바꾼 이름 (게시판마다 한 줄)
+     org 「X:Q:이름」 관리자가 하나씩 지운 지도 파일 속 장소 (post_id 가 그 장소) — 줄을 없애면 되살아납니다
+     org 「X:P:옛 org」 지도 파일에서 옮겨 나온 뒤 지운 장소 — org 를 되돌리면 되살아납니다
+     org 「O:목록」  관리자가 끌어서 정한 레이어 차례 · 위아래 관계 · 바꾼 이름 · 색 · 모양 (게시판마다 한 줄)
      org 「M:[[합친 것들],받은 것]」  합친 레이어 — 장소는 그대로 두고 한데 모아 보여만 줍니다. 줄을 없애면 도로 나뉩니다 */
 const NEW_MARK = "N:", HID_MARK = "X:", LAY_MARK = "O:", MRG_MARK = "M:", NONE = "_none";
 const isSign = (p) => /^[NXOM]:/.test(p.org || "");
+const PIN_GONE = "X:Q:", ROW_GONE = "X:P:";
 const EM_MARK = "E:";
 const embedId = (L2, n) => {
   const p = L2.places[n], base = [L2.key, p.n, p.lat, p.lng].join("|");
@@ -138,6 +142,82 @@ const lyHash = (t) => { let h = 5381; for (const c of t) h = (h * 33 + c.codePoi
 const lyKey = (grp, name) => "u" + lyHash(grp + "|" + name).toString(36);
 const lsRead = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const lsWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ── 카카오맵을 바탕에 깔기 ─────────────────────────────────
+   카카오맵은 메르카토르가 아니라 중부원점(북위 38°·동경 127°) TM 평면에 그립니다.
+   그래서 카카오를 고르면 Leaflet 의 좌표계를 그 평면으로 바꾸고, 카카오 지도를 맨 아래에 깝니다.
+   카카오 단계 1~14 는 Leaflet 확대 19~6 과 같습니다 (단계 3 = 1m 가 1점 = 확대 17). */
+const TM = (() => {
+  const A = 6378137, F = 1 / 298.257222101, E2 = F * (2 - F), EP = E2 / (1 - E2), R = Math.PI / 180;
+  const arc = (p) => A * ((1 - E2 / 4 - 3 * E2 ** 2 / 64 - 5 * E2 ** 3 / 256) * p
+    - (3 * E2 / 8 + 3 * E2 ** 2 / 32 + 45 * E2 ** 3 / 1024) * Math.sin(2 * p)
+    + (15 * E2 ** 2 / 256 + 45 * E2 ** 3 / 1024) * Math.sin(4 * p) - (35 * E2 ** 3 / 3072) * Math.sin(6 * p));
+  const M0 = arc(38 * R);
+  const go = (lat, lng) => {
+    const p = lat * R, c = Math.cos(p), l = (lng - 127) * R;
+    /* 아주 먼 나라는 식이 맞지 않으므로 반듯하게 펴 둡니다 — 화면 밖에만 있으면 됩니다 */
+    if (Math.abs(lng - 127) > 20) return [A * l, arc(p) - M0];
+    const s = Math.sin(p), t = Math.tan(p) ** 2, N = A / Math.sqrt(1 - E2 * s * s), C = EP * c * c, a = l * c;
+    return [N * (a + (1 - t + C) * a ** 3 / 6 + (5 - 18 * t + t * t + 72 * C - 58 * EP) * a ** 5 / 120),
+      arc(p) - M0 + N * Math.tan(p) * (a * a / 2 + (5 - t + 9 * C + 4 * C * C) * a ** 4 / 24
+        + (61 - 58 * t + t * t + 600 * C - 330 * EP) * a ** 6 / 720)];
+  };
+  return {
+    project: (ll) => { const [x, y] = go(ll.lat, ll.lng); return L.point(x, y); },
+    unproject: (pt) => {
+      let lat = 38, lng = 127;
+      for (let i = 0; i < 8; i++) {
+        const [x, y] = go(lat, lng);
+        lat = Math.max(-85, Math.min(85, lat + (pt.y - y) / A / R));
+        lng += (pt.x - x) / (A * Math.cos(lat * R)) / R;
+      }
+      return L.latLng(lat, lng);
+    },
+  };
+})();
+const CRS_KAKAO = L.extend({}, L.CRS.Earth, {
+  code: "KAKAO", projection: TM, transformation: new L.Transformation(1, 0, -1, 0), infinite: true,
+  scale: (z) => 2 ** (z - 17), zoom: (s) => Math.log2(s) + 17,
+});
+const inKorea = (c) => c.lat > 32.8 && c.lat < 38.9 && c.lng > 124.3 && c.lng < 132.1;
+/** 카카오 지도를 Leaflet 층처럼 — 끌면 따라오고, 확대하는 동안은 늘였다가 끝나면 새로 그립니다 */
+const KakaoLayer = L.Layer.extend({
+  initialize(type) { this.type = type; },
+  onAdd(map) {
+    const K = window.kakao.maps, h = this.holder = L.DomUtil.create("div", "kkmap");
+    this.box = L.DomUtil.create("div", "", h);
+    map.getContainer().prepend(h);
+    const c = map.getCenter();
+    this.lv = this.level(map.getZoom());
+    this.at = c;
+    this.k = new K.Map(this.box, { center: new K.LatLng(c.lat, c.lng), level: this.lv, mapTypeId: K.MapTypeId[this.type],
+      draggable: false, scrollwheel: false, disableDoubleClick: true, disableDoubleClickZoom: true, keyboardShortcuts: false });
+    this.sync();
+  },
+  onRemove() { this.holder.remove(); this.k = null; },
+  getEvents() {
+    return { move: this.sync, zoom: this.sync, moveend: this.sync, zoomend: this.sync, viewreset: this.sync,
+      zoomanim: (e) => this.stretch(e.center, e.zoom, true),
+      resize: () => { this.k.relayout(); this.at = null; this.sync(); } };
+  },
+  level: (z) => Math.max(1, Math.min(14, 20 - Math.round(z))),
+  stretch(c, z, anim) {
+    const m = this._map, kz = 20 - this.lv, s = 2 ** (z - kz);
+    const d = m.project(c, kz).subtract(m.project(this.at || c, kz)).multiplyBy(s);
+    this.box.style.transition = anim ? "transform .25s cubic-bezier(0,0,.25,1)" : "none";
+    this.box.style.transform = `translate(${-d.x}px,${-d.y}px) scale(${s})`;
+  },
+  sync() {
+    const m = this._map;
+    if (!m || !this.k || m._animatingZoom) return;
+    const z = m.getZoom(), c = m.getCenter();
+    if (z % 1) { this.stretch(c, z, false); return; }
+    const lv = this.level(z);
+    if (lv !== this.lv) { this.lv = lv; this.k.setLevel(lv); this.at = null; }
+    if (!this.at || !this.at.equals(c, 1e-9)) { this.at = c; this.k.setCenter(new window.kakao.maps.LatLng(c.lat, c.lng)); }
+    this.box.style.transition = "none"; this.box.style.transform = "";
+  },
+});
 
 /* ── 카카오 장소 검색 ────────────────────────────────────────
    상호를 적으면 네이버지도처럼 도로명 주소까지 나오게 합니다.
@@ -251,6 +331,9 @@ export const CAT_INFO = {
 
 /** 바탕지도 — 열쇠(API key) 없이 쓸 수 있는 것들 */
 export const BASEMAPS = [
+  /* 카카오는 타일 주소가 아니라 카카오 프로그램으로 그립니다 (아래 kakaoLayer) — 국내만 나옵니다 */
+  { k: "kakao", n: "카카오맵", sub: "국내", kakao: "ROADMAP" },
+  { k: "kakaosat", n: "카카오맵 위성", sub: "국내", kakao: "HYBRID" },
   { k: "osm", n: "기본", sub: "OpenStreetMap",
     url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     att: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
@@ -343,9 +426,14 @@ const esc = s => String(s == null ? "" : s)
 const SHELL = `
   <div class="mapwrap">
     <div class="maprow">
-      <div class="mapbox"><div id="cmap"></div></div>
+      <div class="mapbox"><div id="cmap"></div>
+        <button type="button" class="mebtn" id="meBtn" title="내 위치 보기" aria-label="내 위치 보기">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>
+        </button>
+        <div class="memsg" id="meMsg" role="status" hidden></div></div>
       <aside class="mapside">
         <div class="layers" id="mlayers">
+          <button type="button" class="lyall lynone" id="lyNone">☐ 모두 선택 해제</button>
           <span class="lytitle lygrp" id="lyGrpTtl" hidden>갈래 선택</span>
           <span class="lyboxes" id="lyGrps" hidden></span>
           <span class="lytitle">레이어 선택<span class="lylegend"><i class="a"></i>상위 <i class="b"></i>하위 <i class="c"></i>그 아래</span></span>
@@ -473,7 +561,9 @@ const SHELL = `
  * MAP 화면을 그린다.
  * @param {string} mountId 지도를 넣을 칸의 id
  */
-export async function initMap(mountId = "mapapp") {
+export async function initMap(mountId = "mapapp", opt = {}) {
+  /* opt.page : 갈래 단추가 갈 주소 · opt.app : 어플 화면(foodmap/)인가 */
+  if (opt.page) PAGE = opt.page;
   const mount = document.getElementById(mountId);
   if (!mount) return;
   mount.innerHTML = SHELL;
@@ -485,34 +575,114 @@ export async function initMap(mountId = "mapapp") {
   let cur = new URLSearchParams(location.search).get("cat");
   if (!CAT_NAME[cur]) cur = GROUPS[GRP].first;
 
-  const map = L.map("cmap", { scrollWheelZoom: true, zoomControl: true, minZoom: 5 })
+  const map = L.map("cmap", { scrollWheelZoom: true, zoomControl: true, minZoom: 5, maxZoom: 19 })
                .setView([37.5665, 126.9780], 11);
   // ── 바탕지도 고르기 ──
-  let baseLayer = null;
-  function setBase(k) {
-    const b = BASEMAPS.find(x => x.k === k) || BASEMAPS[0];
+  const LS_BASE = opt.app ? "skyish-basemap-app" : "skyish-basemap";
+  const baseOf = (k) => BASEMAPS.find((x) => x.k === k);
+  let baseLayer = null, baseWant = "", baseLive = "", kakaoDead = false, swapping = false;
+  function putBase(b) {
+    swapping = true;
     if (baseLayer) map.removeLayer(baseLayer);
+    const crs = b.kakao ? CRS_KAKAO : L.CRS.EPSG3857;
+    if (map.options.crs !== crs) {             // 보던 자리는 그대로 두고 평면만 바꿉니다
+      const c = map.getCenter(), z = map.getZoom();
+      map.options.crs = crs;
+      map.setView(c, z, { reset: true, animate: false });
+    }
     /* 바탕마다 타일이 실제로 있는 확대 한계(native)가 다릅니다.
        밝은 회색(Esri Light Gray)은 16까지뿐이라, 그 너머로 확대하면
        Esri 가 「Map data not yet available」 판을 보냅니다 — 열쇠 문제가 아닙니다.
        maxNativeZoom 을 정해 주면 한계 너머에서는 있는 타일을 늘려 보여 줍니다. */
-    baseLayer = L.tileLayer(b.url, {
+    baseLayer = b.kakao ? new KakaoLayer(b.kakao) : L.tileLayer(b.url, {
       maxZoom: 19,
       maxNativeZoom: b.native || b.maxZoom || 19,
       subdomains: b.sd === false ? [] : ["a", "b", "c"],
       attribution: b.att,
-    }).addTo(map);
-    baseLayer.bringToBack();
-    try { localStorage.setItem("skyish-basemap", b.k); } catch (e) {}
+    });
+    baseLayer.addTo(map);
+    if (baseLayer.bringToBack) baseLayer.bringToBack();
+    map.getContainer().classList.toggle("onkakao", !!b.kakao);
+    baseLive = b.k;
+    swapping = false;
+  }
+  /** 카카오맵은 국내만 나오므로, 해외로 옮겨 가면 기본 지도로 갈았다가 돌아오면 되돌립니다 */
+  async function fitBase() {
+    if (swapping) return;
+    let b = baseOf(baseWant);
+    if (b.kakao) {
+      if (!kakaoDead && !(window.kakao && window.kakao.maps && window.kakao.maps.Map)) {
+        kakaoDead = !(await kakaoReady());
+        if (baseWant !== b.k) return;            // 기다리는 사이 다른 지도를 골랐습니다
+      }
+      if (kakaoDead || !inKorea(map.getCenter()) || map.getZoom() < 6) b = baseOf("osm");
+    }
+    if (b.k !== baseLive) putBase(b);
+  }
+  function setBase(k) {
+    baseWant = (baseOf(k) || baseOf("osm")).k;
+    return fitBase();
   }
   const baseSel = document.getElementById("lyBase");
   baseSel.innerHTML = BASEMAPS.map(b => `<option value="${b.k}">${b.n}</option>`).join("");
-  let saved = "osm";
-  try { saved = localStorage.getItem("skyish-basemap") || "osm"; } catch (e) {}
+  let saved = "";
+  try { saved = localStorage.getItem(LS_BASE) || ""; } catch (e) {}
   if (saved === "voyager") saved = "street";   // CARTO 시절 이름을 이어 받습니다
-  baseSel.value = BASEMAPS.some(b => b.k === saved) ? saved : "osm";
-  baseSel.addEventListener("change", () => setBase(baseSel.value));
+  baseSel.value = baseOf(saved) ? saved : opt.app ? "kakao" : "osm";
+  baseSel.addEventListener("change", () => {
+    try { localStorage.setItem(LS_BASE, baseSel.value); } catch (e) {}
+    setBase(baseSel.value);
+  });
   setBase(baseSel.value);
+  map.on("moveend", fitBase);
+
+  // ── 내 위치 ──  위치는 이 기기 화면에만 쓰고 어디에도 보내거나 저장하지 않습니다
+  {
+    const btn = document.getElementById("meBtn"), say = document.getElementById("meMsg");
+    let watch = null, me = null, dot = null, ring = null, follow = false, hushT = 0;
+    const tell = (t) => {
+      say.textContent = t; say.hidden = !t;
+      clearTimeout(hushT);
+      if (t) hushT = setTimeout(() => { say.hidden = true; }, 6000);
+    };
+    const go = () => map.setView([me.lat, me.lng], Math.max(map.getZoom(), 16));
+    const got = (g) => {
+      const first = !me;
+      me = { lat: g.coords.latitude, lng: g.coords.longitude };
+      if (!dot) {
+        ring = L.circle(me, { radius: 1, color: "#2b7de9", weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
+        dot = L.marker(me, { interactive: false, keyboard: false, zIndexOffset: 1500,
+          icon: L.divIcon({ className: "", iconSize: [0, 0], html: '<div class="medot"></div>' }) }).addTo(map);
+      }
+      dot.setLatLng(me); ring.setLatLng(me).setRadius(g.coords.accuracy || 1);
+      if (first) tell("");
+      if (follow) (first ? go() : map.panTo(me));
+    };
+    const fail = (e) => {
+      if (me && e.code !== 1) return;            // 잠깐 끊긴 것은 마지막 자리를 그대로 둡니다
+      stop(); follow = false; btn.classList.remove("on");
+      tell(e.code === 1 ? "위치 사용이 막혀 있습니다. 휴대폰 설정에서 이 어플(브라우저)의 위치를 허용해주세요."
+        : "지금 위치를 찾지 못했습니다. 잠시 뒤 다시 눌러주세요.");
+    };
+    const start = () => {
+      if (watch === null) watch = navigator.geolocation.watchPosition(got, fail, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+    };
+    const stop = () => { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; };
+    let wanted = false;
+    const on = () => {
+      if (!navigator.geolocation) { tell("이 브라우저는 현재 위치를 알려주지 않습니다."); return; }
+      wanted = follow = true; btn.classList.add("on");
+      if (me) go(); else tell("현재 위치를 찾는 중…");
+      start();
+    };
+    btn.addEventListener("click", on);
+    map.on("dragstart", () => { follow = false; btn.classList.remove("on"); });
+    /* 화면을 안 볼 때는 위치를 재지 않습니다 (배터리) */
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else if (wanted) start(); });
+    /* 어플에서는 예전에 허용해 두셨으면 열자마자 점을 찍습니다 */
+    if (opt.app && navigator.permissions) navigator.permissions.query({ name: "geolocation" })
+      .then((s) => { if (s.state === "granted") { wanted = true; start(); } }).catch(() => {});
+  }
 
   // ── 로그인 상태 ──
   const user = await currentUser();
@@ -540,6 +710,7 @@ export async function initMap(mountId = "mapapp") {
   let layer = L.layerGroup().addTo(map);
   let putRows = [];                              // 지도 층(E:)에 넣었다고 표에 적힌 줄들
   let embedRows = [];                            // 맛집지도 층에 든, 표에 적힌 장소들
+  let gonePins = [];                             // 하나씩 지운 지도 장소들
   let movedOut = new Set();                      // 옮겨 가서 감춘 원본들
   let foodAll = [];                              // 이 화면의 맛집지도 층 전부 (지운 것 포함)
   let foodLayers = [];                           // 맛집지도(심긴 지도)의 층들
@@ -771,7 +942,7 @@ export async function initMap(mountId = "mapapp") {
   /* 다른 게시판에서 만든 레이어와 지운 레이어는 고르는 칸에 늘어놓지 않습니다 */
   const catsFor = (p) => CATS.filter(([k]) => (!CUSTOM[k] || CUSTOM[k].grp === p.grp) && !HID.has(hidId(p.grp, k)) && rootOf(k) === k);
 
-  /* 레이어 나무 — [열쇠, 깊이, 판, (바꾼 이름)] 을 위에서 아래로 늘어놓은 것.
+  /* 레이어 나무 — [열쇠, 깊이, 판, (바꾼 이름), (바꾼 색), (바꾼 모양)] 을 위에서 아래로 늘어놓은 것.
        열쇠  분류 · 직접 만든 레이어 · "rail" · "E:층열쇠"
        깊이  0 이 맨 바깥, 바로 위의 더 얕은 줄이 그 어미입니다
        판    "u" 레이어 선택 · "f" 맛집지도 */
@@ -809,7 +980,29 @@ export async function initMap(mountId = "mapapp") {
   let railBox = null, railOn = false;
   const MAX_DEPTH = 6;
   /* 바꾼 이름은 화면에만 씁니다 — 장소에 적힌 레이어 이름(L:제목)은 그대로입니다 */
+  const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
+  const tintStyle = document.head.appendChild(document.createElement("style"));
+  let tints = {};
+  /* 고를 수 있는 모양 — 생김새는 seoul-map.css 의 .sh-… 에 있습니다 */
+  const SHAPES = { dot: "동그라미", ring: "빈 동그라미", dbl: "이중 동그라미", sq: "사각형", sqo: "빈 사각형", tri: "삼각형", trid: "역삼각형",
+                   dia: "마름모", star: "별", hex: "육각형", plus: "십자", heart: "하트" };
+  let shapes = {};
+  const shOf = (id) => (shapes[id] ? " sh sh-" + shapes[id] : "");
+  /** 지금 그 레이어의 색 */
+  function colorOf(id) {
+    if (isEmbed(id)) return (foodAll.find((L2) => EM_MARK + L2.key === id) || {}).color || "#6b6455";
+    if (tints[id]) return tints[id];
+    if (CUSTOM[id]) return CUSTOM[id].color;
+    /* 기본 분류의 색은 스타일시트에 있습니다 — 잠깐 하나 만들어 읽어 옵니다 */
+    const t = document.createElement("span");
+    t.className = "lydot c-" + id; t.hidden = true; t.innerHTML = "<i></i>";
+    document.body.appendChild(t);
+    const m = getComputedStyle(t.firstChild).backgroundColor.match(/\d+/g);
+    t.remove();
+    return m && m.length === 3 ? "#" + m.map((x) => (+x).toString(16).padStart(2, "0")).join("") : "#6b6455";
+  }
   function applyNames() {
+    const tint = Object.fromEntries(layout.filter((n) => isHex(n[4])).map((n) => [n[0], n[4]]));
     const nick = Object.fromEntries(layout.filter((n) => n[3]).map((n) => [n[0], n[3]]));
     CATS.forEach((c) => {
       const name = nick[c[0]] || BASE_NAME(c[0]);
@@ -818,7 +1011,14 @@ export async function initMap(mountId = "mapapp") {
     foodAll.forEach((L2) => {
       if (L2.name0 === undefined) L2.name0 = L2.name;
       L2.name = nick[EM_MARK + L2.key] || L2.name0;
+      if (L2.color0 === undefined) L2.color0 = L2.color;
+      L2.color = tint[EM_MARK + L2.key] || L2.color0;
     });
+    /* 분류와 직접 만든 레이어의 색은 지도 표시까지 한꺼번에 덮어씁니다 */
+    tintStyle.textContent = CATS.filter(([k]) => tint[k]).map(([k]) =>
+      `.lydot.c-${k} i,.ly.c-${k} .lydot i,.cmark.c-${k} i,.apcat.c-${k} .apdot i{background:${tint[k]} !important;}`).join("");
+    tints = tint;
+    shapes = Object.fromEntries(layout.filter((n) => SHAPES[n[5]]).map((n) => [n[0], n[5]]));
     railName = nick.rail || "철도역";
   }
   let railName = "철도역";
@@ -907,7 +1107,7 @@ export async function initMap(mountId = "mapapp") {
   function setOn(id, on) {
     if (id === "rail") { if (railOn !== on) { railOn = on; setRail(on); } }
     else if (isEmbed(id)) { if (on) foodOn.add(id.slice(2)); else foodOn.delete(id.slice(2)); }
-    else if (on) shown.add(id); else shown.delete(id);
+    else if (on) { shown.add(id); shown.add(NONE); } else shown.delete(id);
     const row = rowEl(id);
     if (row) { row.querySelector("input").checked = on; row.classList.toggle("off", !on); }
     syncPins();
@@ -915,9 +1115,9 @@ export async function initMap(mountId = "mapapp") {
 
   function rowOf({ id, d, kids }) {
     const L2 = isEmbed(id) && embedBy(id), on = isOn(id);
-    const dot = L2 ? `<span class="lydot"><i style="background:${esc(L2.color)}"></i></span>`
+    const dot = L2 ? `<span class="lydot${shOf(id)}"><i style="background:${esc(L2.color)}"></i></span>`
       : id === "rail" ? '<span class="lydot rail c-rail"><i></i></span>'
-      : `<span class="lydot ${(CAT_INFO[id] || {}).shape || "dot"}"><i></i></span>`;
+      : `<span class="lydot ${(CAT_INFO[id] || {}).shape || "dot"}${shOf(id)}"><i></i></span>`;
     const data = L2 ? `data-food="${esc(L2.key)}"` : id === "rail" ? 'data-rail="1"' : `data-c="${id}"`;
     const del = CUSTOM[id] ? canAdd : L2 ? isAdmin : mayShape;
     return `<label class="ly${L2 ? "" : " c-" + id} lv${Math.min(d, 3)}${on ? "" : " off"}" data-id="${esc(id)}" data-d="${d}"${mayShape ? ' draggable="true" title="끌어서 차례를 바꾸거나 다른 레이어 아래로 넣을 수 있습니다"' : ""}>` +
@@ -925,7 +1125,7 @@ export async function initMap(mountId = "mapapp") {
       (kids ? `<button type="button" class="lyfold" title="하위 레이어 ${kids}개 펼치기 / 접기" aria-expanded="${!isShut(id)}">${isShut(id) ? "▸" : "▾"}</button>` : '<span class="lyfold"></span>') +
       `<input type="checkbox" ${data}${on ? " checked" : ""}>${dot}<span class="lynm">${esc(nameOf(id))}</span>` +
       (L2 ? `<em class="lyn">${sumOf(L2)}</em>` : "") +
-      (mayShape ? '<button type="button" class="lyren" title="이름 바꾸기">✎</button>' : "") +
+      (mayShape ? '<button type="button" class="lyren" title="이름 · 모양 · 색 바꾸기">✎</button>' : "") +
       (del ? '<button type="button" class="lyx" title="이 레이어 지우기">✕</button>' : "") + "</label>";
   }
 
@@ -958,15 +1158,9 @@ export async function initMap(mountId = "mapapp") {
         drawBoxes();
       });
       const r = row.querySelector(".lyren");
-      if (r) r.addEventListener("click", async (e) => {
+      if (r) r.addEventListener("click", (e) => {
         e.preventDefault(); e.stopPropagation();
-        const name = (prompt("레이어 이름을 바꿉니다. 비워 두면 처음 이름으로 돌아갑니다.", nameOf(id)) ?? nameOf(id)).replace(/\s+/g, " ").trim().slice(0, 30);
-        if (name === nameOf(id)) return;
-        const was = layout.map((n) => n.slice());
-        setNick(id, name);
-        refresh();
-        const bad = await saveLayout();
-        if (bad) { layout = was; refresh(); alert("이름을 저장하지 못했습니다: " + bad.message); }
+        askLook(id);
       });
       const x = row.querySelector(".lyx");
       if (x) x.addEventListener("click", (e) => {
@@ -995,6 +1189,18 @@ export async function initMap(mountId = "mapapp") {
     draw();
   }
 
+  /* 맨 위 「모두 선택 해제」 — 레이어 선택 · 내 파일 · 맛집지도를 한꺼번에 끕니다 */
+  document.getElementById("lyNone").addEventListener("click", () => {
+    hush = true;
+    layout.forEach(([id]) => { if (isOn(id)) setOn(id, false); });
+    shown.clear(); foodOn.clear();          // 칸이 없는 「분류 없음」 도 함께 끄고, 분류를 하나라도 켜면 다시 나옵니다
+    hush = false; syncPins();
+    document.querySelectorAll("#lyFiles input:checked").forEach((c) => c.click());
+    lsWrite(LS_FOOD, []);
+    map.closePopup();
+    draw();
+  });
+
   /* ── 레이어 끌어 옮기기 (관리자) ──
      줄의 위쪽에 놓으면 그 앞, 아래쪽이면 그 뒤, 가운데면 그 아래(하위 레이어)로 들어갑니다. */
   let dragId = null;
@@ -1009,7 +1215,7 @@ export async function initMap(mountId = "mapapp") {
   function layerDrag(row, id) {
     const spot = (e) => {
       const r = row.getBoundingClientRect(), y = (e.clientY - r.top) / r.height;
-      return y < .28 ? "top" : y > .72 ? "bot" : "in";
+      return y < .2 ? "top" : y > .8 ? "bot" : "in";
     };
     const wipe = () => row.classList.remove("ins-top", "ins-bot", "ins-in");
     const ok = () => dragId && !branch(dragId).some(([x]) => x === id);
@@ -1069,14 +1275,107 @@ export async function initMap(mountId = "mapapp") {
     box.showModal();
     inp.select();
   }
+  function writeLook(n, name, color, shape) {
+    n.length = 3;
+    const more = [name || "", color || "", shape || ""];
+    while (more.length && !more[more.length - 1]) more.pop();
+    n.push(...more);
+  }
+  /* 이름 · 색 · 모양을 함께 고치는 창 */
+  const SWATCH = ["#d32f2f", "#e91e63", "#8e24aa", "#5e35b1", "#3949ab", "#1e88e5", "#00acc1", "#00897b",
+                  "#43a047", "#7cb342", "#fdd835", "#fb8c00", "#f4511e", "#6d4c41", "#757575", "#212121"];
+  function askLook(id) {
+    const n = layout.find((x) => x[0] === id);
+    if (!n) return;
+    const paint = id !== "rail", now = paint ? colorOf(id).toLowerCase() : "";
+    const box = document.createElement("dialog");
+    box.className = "lyjoin lylook";
+    box.innerHTML = `<form method="dialog">
+      <h3>레이어 고치기</h3>
+      <label>이름 <small>비워 두면 처음 이름으로 돌아갑니다</small>
+        <input type="text" class="lyname" maxlength="30" autocomplete="off"></label>
+      ${paint ? `<div class="lyclab">모양 <small>자동은 수준에 따라 ★ ● ◆ ○ 로 나옵니다</small></div>
+      <div class="lysh" role="radiogroup" aria-label="레이어 모양"><button type="button" role="radio" class="auto" data-shape="">자동</button>${
+        Object.entries(SHAPES).map(([k, t]) => `<button type="button" role="radio" data-shape="${k}" title="${t}" aria-label="${t}"><span class="lydot sh sh-${k}"><i></i></span></button>`).join("")}</div>
+      <div class="lyclab">색 <small>모양과 색은 지도 위 표시에도 쓰입니다</small></div>
+      <div class="lysw" role="radiogroup" aria-label="레이어 색">${SWATCH.map((c) =>
+        `<button type="button" role="radio" aria-checked="${c === now}" aria-label="${c}" data-color="${c}" style="background:${c}"></button>`).join("")}</div>
+      <div class="lycrow"><label>다른 색 <input type="color" value="${now}"></label>
+        <button type="button" class="lycback">처음 색으로</button></div>` : ""}
+      <label class="lymum">상위 레이어 <small>고르면 그 아래로 들어갑니다</small><select></select></label>
+      <details class="lykids"><summary>이 레이어 아래로 넣을 레이어 고르기 <small>여러 개를 한 번에</small></summary><div></div></details>
+      <div class="lyjbtns"><button type="submit" class="lysave"><b>저장</b></button></div>
+      <button type="button" class="lyjno">취소</button></form>`;
+    document.body.appendChild(box);
+    const inp = box.querySelector(".lyname"), pal = box.querySelector("input[type=color]");
+    inp.value = nameOf(id);
+    let pick = n[4] || "";                               // "" 이면 처음 색
+    let form = n[5] || "";                               // "" 이면 자동
+    const showForm = () => box.querySelectorAll("[data-shape]").forEach((b) => b.setAttribute("aria-checked", b.dataset.shape === form));
+    const show = (c) => {
+      const sh = box.querySelector(".lysh");
+      if (sh) sh.style.setProperty("--pick", c || plainColor());
+      box.querySelectorAll("[data-color]").forEach((b) => b.setAttribute("aria-checked", b.dataset.color === c));
+      if (c) pal.value = c;
+    };
+    /* 바꾼 색을 걷어 냈을 때의 처음 색 */
+    function plainColor() {
+      if (isEmbed(id)) return foodAll.find((L2) => EM_MARK + L2.key === id).color0;
+      const keep = tintStyle.textContent, t = tints;
+      tintStyle.textContent = ""; tints = {};
+      const c = colorOf(id);
+      tintStyle.textContent = keep; tints = t;
+      return c;
+    }
+    if (paint) {
+      box.querySelectorAll("[data-shape]").forEach((b) => b.addEventListener("click", () => { form = b.dataset.shape; showForm(); }));
+      showForm(); show(now);
+      box.querySelectorAll("[data-color]").forEach((b) => b.addEventListener("click", () => { pick = b.dataset.color; show(pick); }));
+      pal.addEventListener("input", () => { pick = pal.value.toLowerCase(); show(pick); });
+      box.querySelector(".lycback").addEventListener("click", (e) => { pick = ""; show(""); pal.value = plainColor(); });
+    }
+    /* 끌지 않고 옮기기 — 상위 레이어 고르기 · 아래로 넣을 레이어 여러 개 고르기 */
+    const tree = ["u", "f"].flatMap((sec) => rowsOf(sec));
+    const own = new Set(branch(id).map(([x]) => x));
+    const way = (x) => {                                 // 가까운 어미부터 맨 위까지
+      const i = tree.findIndex((t) => t.id === x), out = [];
+      for (let k = i - 1, d = tree[i].d; k >= 0 && d > 0; k--) if (tree[k].d < d) { out.push(tree[k].id); d = tree[k].d; }
+      return out;
+    };
+    const mine = way(id), mumWas = mine[0] || "", sel = box.querySelector(".lymum select");
+    sel.innerHTML = '<option value="">없음 (맨 위)</option>' + tree.filter((t) => t.id !== "rail" && !own.has(t.id)).map((t) =>
+      `<option value="${esc(t.id)}">${"\u3000".repeat(t.d)}${esc(nameOf(t.id))}</option>`).join("");
+    sel.value = mumWas;
+    /* 이름 앞머리가 같은 것(남해여행 ← 남해 맛집)을 먼저 보여 줍니다 */
+    const head = nameOf(id).slice(0, 2);
+    const near = (t) => (nameOf(t.id).slice(0, 2) === head ? 0 : 1);
+    box.querySelector(".lykids div").innerHTML = tree.filter((t) => t.id !== "rail" && !own.has(t.id) && mine.indexOf(t.id) < 0 && !t.d)
+      .sort((x, y) => near(x) - near(y)).map((t) => `<label><input type="checkbox" value="${esc(t.id)}">${esc(nameOf(t.id))}</label>`).join("") || "넣을 수 있는 레이어가 없습니다";
+    if (id === "rail") box.querySelector(".lykids").remove();
+    box.querySelector(".lyjno").addEventListener("click", () => box.close());
+    box.addEventListener("close", () => box.remove());
+    box.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = inp.value.replace(/\s+/g, " ").trim();
+      const take = [...box.querySelectorAll(".lykids input:checked")].map((x) => x.value), mum = sel.value;
+      box.close();
+      const was = layout.map((x) => x.slice());
+      writeLook(n, n[3], pick, form);
+      setNick(id, name);
+      if (mum !== mumWas) { if (mum) shift(id, mum, "in"); else shift(id, mine[mine.length - 1], "after"); }
+      take.filter((x) => x !== mum && way(mum || id).indexOf(x) < 0).forEach((x) => shift(x, id, "in"));
+      if (JSON.stringify(was) === JSON.stringify(layout)) return;
+      await keepLayout(was);
+    });
+    box.showModal();
+  }
   /** 바꾼 이름을 나무에 적습니다 — 본디 이름과 같으면 지웁니다 */
   function setNick(id, name) {
     const n = layout.find((x) => x[0] === id);
     const L2 = isEmbed(id) && foodAll.find((x) => EM_MARK + x.key === id);
     const plain = id === "rail" ? "철도역" : L2 ? L2.name0 : BASE_NAME(id);
     if (!n) return;
-    n.length = 3;
-    if (name && name !== plain) n.push(name);
+    writeLook(n, name && name !== plain ? name : "", n[4], n[5]);
   }
 
   /** 합치기 — 장소 기록은 건드리지 않고 「어디로 합쳤다」 만 적어 둡니다 */
@@ -1102,9 +1401,10 @@ export async function initMap(mountId = "mapapp") {
     merges = merges.filter((x) => x !== m);
     return true;
   }
-  async function placeLayer(from, to, how, name) {
-    const was = layout.map((n) => n.slice());
+  /** 나무에서 from 가지를 to 의 위(top) · 아래(bot) · 안(in) · 가지 전체의 뒤(after)로 옮깁니다 */
+  function shift(from, to, how) {
     const part = branch(from);
+    if (!part.length || part.some(([x]) => x === to)) return;
     layout = layout.filter((n) => part.indexOf(n) < 0);
     const host = layout.find((n) => n[0] === to);
     const tail = branch(to);
@@ -1115,9 +1415,10 @@ export async function initMap(mountId = "mapapp") {
       : first ? layout.indexOf(host) + 1
       : layout.indexOf(tail[tail.length - 1]) + 1;
     const gap = depth - part[0][1];
-    layout.splice(at, 0, ...part.map(([x, d, , nick]) => [x, Math.min(d + gap, MAX_DEPTH), host[2], ...(nick ? [nick] : [])]));
-    if (name) setNick(to, name);
+    layout.splice(at, 0, ...part.map(([x, d, , ...more]) => [x, Math.min(d + gap, MAX_DEPTH), host[2], ...more]));
     if (how === "in") setFold(to, false);              // 넣은 곳이 접혀 있으면 펼쳐 보여 줍니다
+  }
+  async function keepLayout(was) {
     refresh();
     const bad = await saveLayout();
     if (bad) {
@@ -1125,6 +1426,12 @@ export async function initMap(mountId = "mapapp") {
       refresh();
       alert("레이어 차례를 저장하지 못했습니다: " + bad.message);
     }
+  }
+  function placeLayer(from, to, how, name) {
+    const was = layout.map((n) => n.slice());
+    shift(from, to, how);
+    if (name) setNick(to, name);
+    return keepLayout(was);
   }
   async function saveLayout() {
     const keep = layout.filter(([id]) => id === "rail" || isEmbed(id) || CAT_NAME[id]);
@@ -1142,7 +1449,7 @@ export async function initMap(mountId = "mapapp") {
   }
 
   function refresh() {
-    if (!editing && legOf(regGrp).indexOf(regCat) < 0) regCat = legOf(regGrp)[0];
+    if (!editing && !regOk(regCat)) regCat = legOf(regGrp)[0];
     drawBoxes(); tabHtml(); return draw();
   }
 
@@ -1193,16 +1500,19 @@ export async function initMap(mountId = "mapapp") {
         .map((L2) => ({ grp: L2.grp || "hot", k: EM_MARK + L2.key, name: "지도 · " + fullName(L2) })));
     const mixed = isAdmin ? merges.filter((m) => m.srcs.length && (isEmbed(m.dst) || CAT_NAME[m.dst])) : [];
     const nm = (id) => { const L2 = isEmbed(id) && foodAll.find((x) => EM_MARK + x.key === id); return L2 ? fullName(L2) : CAT_NAME[id] || "지도 층"; };
-    box.hidden = !gone.length && !mixed.length;
+    const pins = isAdmin ? gonePins : [];
+    box.hidden = !gone.length && !mixed.length && !pins.length;
     box.innerHTML = box.hidden ? "" :
-      `<summary>${[gone.length ? "지운 레이어 " + gone.length : "", mixed.length ? "합친 레이어 " + mixed.length : ""].filter(Boolean).join(" · ")}</summary>` +
+      `<summary>${[gone.length ? "지운 레이어 " + gone.length : "", mixed.length ? "합친 레이어 " + mixed.length : "", pins.length ? "지운 장소 " + pins.length : ""].filter(Boolean).join(" · ")}</summary>` +
       gone.map((x, i) => `<div><span>${esc(x.name)}</span><button type="button" data-i="${i}">되살리기</button></div>`).join("") +
       mixed.map((m, i) => `<div><span>${esc(nm(m.srcs[0]))}${m.srcs.length > 1 ? " 외 " + (m.srcs.length - 1) : ""} → ${esc(nm(m.dst))}</span>` +
-        `<button type="button" data-m="${i}">도로 나누기</button></div>`).join("");
+        `<button type="button" data-m="${i}">도로 나누기</button></div>`).join("") +
+      pins.map((p, i) => `<div><span>${esc(p.name)}</span><button type="button" data-p="${i}">되살리기</button></div>`).join("");
     box.querySelectorAll("button").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try {
-        if (b.dataset.m) { if (await splitLayer(mixed[+b.dataset.m])) refresh(); }
+        if (b.dataset.p) await pinBack(pins[+b.dataset.p]);
+        else if (b.dataset.m) { if (await splitLayer(mixed[+b.dataset.m])) refresh(); }
         else { const x = gone[+b.dataset.i]; await showLayer(x.grp, x.k); }
       } finally { b.disabled = false; }
     }));
@@ -1439,24 +1749,29 @@ export async function initMap(mountId = "mapapp") {
       else if (made) map.removeLayer(made.g);
     });
   }
+  map.getContainer().addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest(".fpdel");
+    if (b) pinGone(foodAll.find((x) => x.key === b.dataset.k), +b.dataset.n);
+  }, true);                                  // 말풍선은 클릭을 밖으로 내보내지 않으므로 먼저 받습니다
   function foodMake(L2) {
     const r = rootOf(EM_MARK + L2.key), host = isEmbed(r) ? embedBy(r) || L2 : null;
-    const title = host ? host.name : CAT_NAME[r];
+    const title = host ? host.name : CAT_NAME[r], color = colorOf(r), look = r + title + color + shOf(r);
     const was = foodMade[L2.key];
-    if (was && was.look === r + title) return was;
+    if (was && was.look === look) return was;
     if (was) map.removeLayer(was.g);
     const g = L.layerGroup();
-    const shell = host ? '<div class="cmark foodmark"><i style="background:' + esc(host.color) + '"></i>'
-      : `<div class="cmark c-${r} ${(CAT_INFO[r] || {}).shape || "dot"}"><i></i>`;
-    const marks = L2.places.map((p) => L.marker([p.lat, p.lng], {
+    const shell = host ? '<div class="cmark foodmark' + shOf(r) + '"><i style="background:' + esc(host.color) + '"></i>'
+      : `<div class="cmark c-${r} ${(CAT_INFO[r] || {}).shape || "dot"}${shOf(r)}"><i></i>`;
+    const marks = L2.places.map((p, n) => L.marker([p.lat, p.lng], {
       icon: L.divIcon({ className: "", iconSize: [0, 0], iconAnchor: [0, 0], html: shell + "<b>" + esc(p.n) + "</b></div>" }),
     }).bindPopup(
       '<div class="fpop"><b>' + esc(p.n) + "</b>" +
-      '<span class="fpcat" style="color:' + esc(host ? host.color : (CUSTOM[r] || {}).color || "#6b6455") + '">' + esc(title) + "</span>" +
+      '<span class="fpcat" style="color:' + esc(color) + '">' + esc(title) + "</span>" +
       (p.d ? "<p>" + esc(p.d) + "</p>" : "") +
       '<a href="https://map.naver.com/p/search/' + encodeURIComponent(p.n) +
-      '" target="_blank" rel="noopener">네이버 지도에서 보기 →</a></div>').addTo(g));
-    return (foodMade[L2.key] = { g, marks, look: r + title });
+      '" target="_blank" rel="noopener">네이버 지도에서 보기 →</a>' +
+      (isAdmin ? '<button type="button" class="fpdel" data-k="' + esc(L2.key) + '" data-n="' + n + '">이 장소 지우기</button>' : "") + "</div>").addTo(g));
+    return (foodMade[L2.key] = { g, marks, look });
   }
   const restOf = (L2) => L2.places.map((p, n) => n).filter((n) => !movedOut.has(embedId(L2, n)));
   /** 그 층의 장소 수 — 남은 원본 + 옮겨 들어온 것 */
@@ -1500,6 +1815,7 @@ export async function initMap(mountId = "mapapp") {
     foodAll = d.layers.filter((L2) => (L2.on || [L2.grp || "hot"]).some((g) => want.indexOf(g) >= 0));
     if (!foodAll.length) { fold(); return; }
     drawBoxes();
+    tabHtml();                               // 등록 칸에도 지도 파일 레이어를 폅니다
     draw();
   }
 
@@ -1583,6 +1899,46 @@ export async function initMap(mountId = "mapapp") {
   let editing = null;                 // 고치는 중인 장소 { p, grp, cat } — 없으면 새로 올리는 중
   let regCat = legOf(regGrp).indexOf(cur) >= 0 ? cur : legOf(regGrp)[0];
 
+  const regOk = (k) => legOf(regGrp).indexOf(k) >= 0 || (regGrp === GRP && !!k && isEmbed(k) && !!embedBy(k));
+  let packsOpen = false;
+  /** 지금 게시판의 레이어 나무 — 고른 레이어까지의 길과, 길목마다의 하위 레이어를 줄줄이 폅니다 */
+  function regRows() {
+    const list = regGrp !== GRP || MULTI ? legOf(regGrp).map((id) => ({ id, d: 0 }))
+      : ["u", "f"].flatMap((sec) => rowsOf(sec).filter((n) => n.id !== "rail").map((n) => ({ id: n.id, d: n.d, sec })));
+    const kidsOf = (i) => {
+      const out = [];
+      for (let j = i + 1; j < list.length && list[j].d > list[i].d; j++) {
+        const low = Math.min(...list.slice(i + 1, j + 1).map((n) => n.d));
+        if (list[j].d === low) out.push(list[j]);
+      }
+      return out;
+    };
+    const at = list.findIndex((n) => n.id === regCat), path = [];
+    for (let i = at, d = Infinity; i >= 0; i--) if (list[i].d < d) { path.unshift(i); d = list[i].d; if (!d) break; }
+    const roots = list.filter((n) => !n.d);
+    const isFile = (n) => n.sec === "f" && isEmbed(n.id);   // 직접 만든 레이어는 어디에 두었든 늘 보입니다
+    const files = roots.filter(isFile);
+    const inFile = at >= 0 && isFile(list[path[0]]);
+    const has = new Set(list.filter((n, i) => list[i + 1] && list[i + 1].d > n.d).map((n) => n.id));
+    return { rows: [{ ids: roots.filter((n) => !isFile(n)) }]
+      .concat(files.length ? [{ files: files.length, ids: packsOpen || inFile ? files : [], open: packsOpen || inFile }] : [])
+      .concat(path.map((i) => ({ mum: list[i].id, ids: kidsOf(i) })).filter((r) => r.ids.length)),
+      path: path.map((i) => list[i].id), has };
+  }
+  function regHtml() {
+    const { rows, path, has } = regRows();
+    const chip = ({ id }) => {
+      const L2 = isEmbed(id) && embedBy(id);
+      const dot = L2 ? `<span class="lydot${shOf(id)}"><i style="background:${esc(L2.color)}"></i></span>`
+        : `<span class="lydot c-${id} ${(CAT_INFO[id] || {}).shape || "dot"}${shOf(id)}"><i></i></span>`;
+      return `<button type="button" class="apcat${L2 ? "" : " c-" + id}${id === regCat ? " on" : path.indexOf(id) >= 0 ? " way" : ""}" data-c="${esc(id)}"` +
+        `${id === regCat ? ' aria-pressed="true"' : ""}>${dot}${esc(L2 ? L2.name : CAT_NAME[id] || id)}${has.has(id) ? '<em class="apmore">▾</em>' : ""}</button>`;
+    };
+    return rows.map((r) => `<div class="apsubs${r.mum ? " apkids" : ""}">` +
+      (r.mum ? `<span class="apmum">└ ${esc(isEmbed(r.mum) ? embedBy(r.mum).name : CAT_NAME[r.mum])} 의 하위</span>` : "") +
+      (r.files ? `<button type="button" class="apfiles" aria-expanded="${r.open}">${esc(foodTitle)} 레이어 ${r.files}개 ${r.open ? "▴" : "▾"}</button>` : "") +
+      r.ids.map(chip).join("") + "</div>").join("");
+  }
   function tabHtml() {
     const pick = document.getElementById("apCats");
     /* 등록 단추도 그 화면의 분류만 폅니다 — 열아홉 개가 다 나오면 정신없습니다.
@@ -1595,16 +1951,19 @@ export async function initMap(mountId = "mapapp") {
       '<div class="apgrps">' + REG_GRPS.map((g) =>
         `<button type="button" class="apgrp${g === regGrp ? " on" : ""}" data-g="${g}">` +
         `${esc(GROUPS[g].name)}</button>`).join("") + "</div>" +
-      '<div class="apsubs">' + legOf(regGrp).map((k) =>
-        `<button type="button" class="apcat c-${k}${k === regCat ? " on" : ""}" data-c="${k}">` +
-        `<span class="apdot ${(CAT_INFO[k] || {}).shape || "dot"}"><i></i></span>` +
-        `${esc(CAT_NAME[k] || k)}</button>`).join("") + "</div>";
+      regHtml();
 
     pick.querySelectorAll(".apgrp").forEach((b) => b.addEventListener("click", () => {
       regGrp = b.dataset.g;
       regCat = legOf(regGrp)[0];
       tabHtml();
     }));
+    const pf = pick.querySelector(".apfiles");
+    if (pf) pf.addEventListener("click", () => {
+      packsOpen = pf.getAttribute("aria-expanded") !== "true";
+      if (!packsOpen && isEmbed(regCat || "") && regRows().rows.some((r) => r.open)) regCat = legOf(regGrp)[0];   // 접으면 고른 것도 풉니다
+      tabHtml();
+    });
     pick.querySelectorAll(".apcat").forEach((b) => b.addEventListener("click", () => {
       regCat = b.dataset.c;
       tabHtml();
@@ -1653,6 +2012,8 @@ export async function initMap(mountId = "mapapp") {
       if (!r.error) {
         movedOut = new Set(r.data.map((p) => p.post_id).filter(Boolean));
         putRows = r.data.filter((p) => isEmbed(p.org || ""));
+        gonePins = r.data.filter((p) => /^X:[QP]:/.test(p.org || ""));
+        drawTrash();
       }
     } catch (e) {}
     /* 지도 층에 넣은 장소는 게시판을 가리지 않고 그 층을 따라다닙니다.
@@ -1687,9 +2048,9 @@ export async function initMap(mountId = "mapapp") {
         const em = p.embed && embedOf(EM_MARK + p.embed);
         markers[i] = L.marker([p.lat, p.lng], {
           icon: L.divIcon({ className: "", iconSize: [0, 0],
-            html: em ? `<div class="cmark foodmark" data-i="${i}"><i style="background:${esc(em.color)}"></i>`
+            html: em ? `<div class="cmark foodmark${shOf(homeOf(p))}" data-i="${i}"><i style="background:${esc(em.color)}"></i>`
                        + `<b>${esc(p.name)}</b></div>`
-                : `<div class="cmark c-${p.category} ${(CAT_INFO[p.category] || {}).shape || "dot"}" data-i="${i}">`
+                : `<div class="cmark c-${p.category} ${(CAT_INFO[p.category] || {}).shape || "dot"}${shOf(p.category)}" data-i="${i}">`
                 + `<i></i><b>${esc(p.name.split(" (")[0])}</b></div>` }),
         }).addTo(layer).on("click", () => open(i));
       });
@@ -1726,15 +2087,47 @@ export async function initMap(mountId = "mapapp") {
     const mum = L2.parent && foodAll.find((x) => x.key === L2.parent);
     return (mum ? mum.name.replace(/ \(.*\)$/, "") + " › " : "") + L2.name;
   };
+  /* ── 지도 파일 속 장소를 하나씩 지우기 ── (관리자)
+     파일은 그대로 두고 「지웠다」 는 표식만 남기므로 언제든 되살릴 수 있습니다 */
+  const why = (e) => (/row-level|policy/i.test(e.message || "") ? "지울 권한이 없습니다." : e.message || String(e));
+  async function pinGone(L2, n) {
+    const p = L2.places[n], grp = GRP_LEG[L2.grp] ? L2.grp : "hot";
+    if (!confirm(`「${p.n}」 을 지도에서 지울까요?\n레이어 목록 아래 「지운 장소」 에서 되살릴 수 있습니다.`)) return;
+    const { error } = await sb.from("map_places").insert({
+      grp, category: firstOf(grp), org: PIN_GONE + L2.key, post_id: embedId(L2, n), name: p.n, address: "지운 장소 표식",
+      lat: p.lat, lng: p.lng, owner_name: "", owner_admin: isAdmin, created_by: user.id,
+    });
+    if (error) { alert("지우기 실패: " + why(error)); return; }
+    map.closePopup();
+    return draw();
+  }
+  async function pinBack(p) {
+    const t = sb.from("map_places");
+    const { error } = await (p.org.startsWith(ROW_GONE) ? t.update({ org: p.org.slice(ROW_GONE.length) }) : t.delete()).eq("id", p.id);
+    if (error) { alert("되살리기 실패: " + why(error)); return; }
+    return draw();
+  }
+  /** 표에 적힌 장소 지우기 — 지도 파일에서 옮겨 온 것은 원본이 도로 나타나지 않게 표식으로 바꿉니다 */
+  async function rowGone(p) {
+    const keep = p.post_id && isAdmin;
+    if (!confirm(keep ? `「${p.name}」 을 지도에서 지울까요?\n레이어 목록 아래 「지운 장소」 에서 되살릴 수 있습니다.` : delAsk(p))) return false;
+    if (!keep && p.storage_path) await sb.storage.from("map").remove([p.storage_path]);
+    const t = sb.from("map_places");
+    const { error } = await (keep ? t.update({ org: ROW_GONE + (p.org || "ALL") }) : t.delete()).eq("id", p.id);
+    if (error) { alert("지우기 실패: " + why(error)); return false; }
+    return true;
+  }
   /** 파일에 박힌 지도 장소 줄들 */
   const pinHtml = (pins, dot) => pins.map(([L2, n]) => [L2, n, L2.places[n]]).map(([L2, n, p]) =>
     `<div class="plitem"><div class="plrow"` +
     (isAdmin ? ` draggable="true" title="끌어서 다른 목록이나 오른쪽 레이어에 놓으면 옮겨집니다"` : "") + `>${dot}` +
     `<button type="button" class="plfood" data-k="${esc(L2.key)}" data-n="${n}" title="${esc(p.n)}">` +
-    `<b>${esc(p.n)}</b>${p.d ? `<small>${esc(p.d)}</small>` : ""}</button></div></div>`).join("");
-  function embedHtml(L2) {
+    `<b>${esc(p.n)}</b>${p.d ? `<small>${esc(p.d)}</small>` : ""}</button>` +
+    (isAdmin ? `<button type="button" class="pldel pinx" data-k="${esc(L2.key)}" data-n="${n}" title="이 장소 지우기" aria-label="${esc(p.n)} 지우기">✕</button>` : "") +
+    `</div></div>`).join("");
+  function embedHtml(L2, lv) {
     const dot = `<span class="lydot"><i style="background:${esc(L2.color)}"></i></span>`;
-    return `<div class="plcat plembed" data-k="${esc(L2.key)}">${dot}${esc(fullName(L2))}<em>${countOf(L2)}</em></div>` +
+    return `<div class="plcat plembed ${lv}" data-k="${esc(L2.key)}">${dot.replace('"lydot"', `"lydot${shOf(EM_MARK + L2.key)}"`)}${esc(fullName(L2))}<em>${countOf(L2)}</em></div>` +
       places.map((p, i) => (p.embed === L2.key ? rowHtml(p, i, dot) : "")).join("") +
       pinHtml(pinsOf(EM_MARK + L2.key), dot);
   }
@@ -1766,12 +2159,15 @@ export async function initMap(mountId = "mapapp") {
              + '</div><div class="plbody">'
              + (loadError ? '<div class="plempty">' + esc(loadError) + '</div>' : '');
     /* 왼쪽 목록도 오른쪽 레이어와 같은 차례로 늘어놓습니다 */
-    const order = rowsOf("u").concat(rowsOf("f")).map((n) => n.id);
+    const tree = rowsOf("u").concat(rowsOf("f"));
+    const order = tree.map((n) => n.id);
+    /* 머리줄의 표시도 오른쪽 판과 같은 수준 모양(★ ● ◆ ○)으로 맞춥니다 */
+    const lvOf = (id) => "lv" + Math.min((tree.find((n) => n.id === id) || { d: 0 }).d, 3);
     CATS.forEach(([k]) => { if (order.indexOf(k) < 0) order.push(k); });
     order.push(NONE);
     for (const k of order) {
       if (isEmbed(k)) {
-        if (foodOn.has(embedBy(k).key) && (countOf(embedBy(k)) || !isPack(k))) html += embedHtml(embedBy(k));
+        if (foodOn.has(embedBy(k).key) && (countOf(embedBy(k)) || !isPack(k))) html += embedHtml(embedBy(k), lvOf(k));
         continue;
       }
       const v = esc(CAT_NAME[k] || k);
@@ -1779,8 +2175,8 @@ export async function initMap(mountId = "mapapp") {
                          .filter(x => !x.p.builtin && !x.p.embed && x.p.category === k);
       const pins = catPins[k] || [];
       if (!rows.length && !pins.length) continue;
-      html += `<div class="plcat c-${k}" data-c="${k}">
-        <span class="lydot ${(CAT_INFO[k] || {}).shape || "dot"} c-${k}"><i></i></span>
+      html += `<div class="plcat c-${k} ${lvOf(k)}" data-c="${k}">
+        <span class="lydot ${(CAT_INFO[k] || {}).shape || "dot"} c-${k}${shOf(k)}"><i></i></span>
         ${v}<em>${rows.length + pins.length}</em></div>`;
       const dot = `<span class="lydot ${(CAT_INFO[k] || {}).shape || "dot"} c-${k}"><i></i></span>`;
       html += rows.map(({ p, i }) => rowHtml(p, i, dot)).join("") + pinHtml(pins, dot);
@@ -1855,13 +2251,10 @@ export async function initMap(mountId = "mapapp") {
       startEdit(places[+b.dataset.i]);
     }));
     box.querySelectorAll(".pldel").forEach(b => b.addEventListener("click", async () => {
-      const p = places[+b.dataset.i];
-      if (!confirm(delAsk(p))) return;
       b.disabled = true;
-      if (p.storage_path) await sb.storage.from("map").remove([p.storage_path]);
-      const { error } = await sb.from("map_places").delete().eq("id", p.id);
-      if (error) { alert("지우기 실패: " + error.message); b.disabled = false; return; }
-      draw();
+      if (b.dataset.k) await pinGone(foodAll.find((x) => x.key === b.dataset.k), +b.dataset.n);
+      else if (await rowGone(places[+b.dataset.i])) draw();
+      b.disabled = false;
     }));
   }
 
@@ -2006,11 +2399,7 @@ export async function initMap(mountId = "mapapp") {
     const mine = !p.builtin && user && p.created_by === user.id;
     del.style.display = (mine || (isAdmin && !p.builtin)) ? "" : "none";
     del.onclick = async () => {
-      if (!confirm(delAsk(p))) return;
-      if (p.storage_path) await sb.storage.from("map").remove([p.storage_path]);
-      const { error } = await sb.from("map_places").delete().eq("id", p.id);
-      if (error) { alert("지우기 실패: " + error.message); return; }
-      close(); draw();
+      if (await rowGone(p)) { close(); draw(); }
     };
     modal.classList.add("on");
   }
@@ -2443,7 +2832,7 @@ export async function initMap(mountId = "mapapp") {
   function startEdit(p) {
     clearForm();
     regGrp = GRP_LEG[p.grp] ? p.grp : regGrp;
-    regCat = p.embed || p.category === NONE ? null : p.category;
+    regCat = p.embed ? (regGrp === GRP ? EM_MARK + p.embed : null) : p.category === NONE ? null : p.category;
     editing = { p, grp: regGrp, cat: regCat };
     tabHtml();
     el("apName").value = p.name || "";
@@ -2466,7 +2855,7 @@ export async function initMap(mountId = "mapapp") {
     editing = null;
     clearForm();
     regGrp = GROUPS[GRP] && GRP_LEG[GRP] && !MULTI ? GRP : regGrp;
-    if (legOf(regGrp).indexOf(regCat) < 0) regCat = legOf(regGrp)[0];
+    if (!regOk(regCat)) regCat = legOf(regGrp)[0];
     tabHtml();
     el("addplace").classList.remove("editing");
     el("apTtl").textContent = "＋ 이 분류에 장소 추가";
@@ -2501,8 +2890,8 @@ export async function initMap(mountId = "mapapp") {
   /** 고른 레이어를 표에 적을 모양으로 */
   const layerCols = () => ({
     grp: regGrp,
-    category: CUSTOM[regCat] || !regCat ? GROUPS[regGrp].first : regCat,
-    org: CUSTOM[regCat] ? LY_MARK + CUSTOM[regCat].name : "ALL",
+    category: CUSTOM[regCat] || !regCat || isEmbed(regCat) ? GROUPS[regGrp].first : regCat,
+    org: CUSTOM[regCat] ? LY_MARK + CUSTOM[regCat].name : regCat && isEmbed(regCat) ? regCat : "ALL",
   });
 
   async function savePlace() {
@@ -2557,7 +2946,7 @@ export async function initMap(mountId = "mapapp") {
       return;
     }
     if (old && photo && old.storage_path) await sb.storage.from("map").remove([old.storage_path]);   // 바뀐 옛 사진
-    if ((!old || moved) && regCat && !shown.has(regCat)) setOn(regCat, true);   // 꺼둔 분류에 올렸으면 켜서 보여준다
+    if ((!old || moved) && regCat && regGrp === GRP && !isOn(regCat)) { setOn(regCat, true); lsWrite(LS_FOOD, [...foodOn]); }   // 꺼둔 분류에 올렸으면 켜서 보여준다
     if (old) endEdit(); else clearForm();
     doneMsg(old ? `「${name}」 을 고쳐 저장했습니다.` : `「${name}」 을 지도에 올렸습니다.`, saved);
     draw();

@@ -662,3 +662,93 @@
 .layers .ly[data-d]:hover .lyren, .layers .ly[data-d] .lyren:focus-visible { opacity: 1; pointer-events: auto; }
 .layers .ly[data-d] .lyren ~ .lyx { margin-left: 3px; }
 .layers .ly[data-d] .lynm { flex: 1; }
+
+/* 왼쪽 목록 — 장소 하나하나는 회색 작은 점으로, 레이어(머리줄)의 표시와 구분합니다 */
+.plitem .plrow .lydot i, .plitem .plrow .lydot.star i { width: 6px !important; height: 6px !important; border-radius: 50%;
+  background: #b3aea2 !important; clip-path: none; transform: none; box-shadow: none; }
+.plitem .plrow .plmark:hover .lydot i { background: #6b6455 !important; }
+/* 왼쪽 머리줄도 같은 수준 표시 */
+.plist .plcat .lydot i { box-shadow: none; }
+.plist .plcat.lv0 .lydot i { width: 15px; height: 15px; border-radius: 0; clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.plist .plcat.lv1 .lydot i { clip-path: none; width: 10px; height: 10px; border-radius: 50%; }
+.plist .plcat.lv2 .lydot i { clip-path: none; width: 7px; height: 7px; border-radius: 1px; transform: rotate(45deg); }
+.plist .plcat.lv3 .lydot i { clip-path: none; width: 9px; height: 9px; border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, transparent 2.4px, #000 2.9px); mask: radial-gradient(circle, transparent 2.4px, #000 2.9px); }
+
+/* 레이어 이름 · 색 고치기 창 */
+.lyclab { margin-top: 14px; font-size: 12.5px; font-weight: 600; }
+.lysw { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 8px; }
+.lysw button { aspect-ratio: 1; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #d8cfb9; cursor: pointer; }
+.lysw button:hover { box-shadow: 0 0 0 2px #a89f8b; }
+.lysw button[aria-checked="true"] { box-shadow: 0 0 0 3px #2f2a1d; }
+.lycrow { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.lyjoin .lycrow label { display: flex; align-items: center; gap: 8px; }
+.lyjoin .lycrow input[type=color] { width: 44px; height: 28px; margin: 0; padding: 2px; cursor: pointer; }
+.lycback { padding: 5px 10px; border: 1px solid #cfc6b0; border-radius: 7px; background: #fff; color: #5f5849; font: inherit; font-size: 12px; cursor: pointer; }
+
+/* ── 골라 쓰는 모양 ── 레이어 판 · 왼쪽 머리줄 · 지도 표시가 함께 씁니다 */
+.sh > i { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important;
+  clip-path: none !important; -webkit-mask: none !important; mask: none !important; }
+.lydot.sh > i { width: 12px !important; height: 12px !important; }
+.cmark.sh > i { width: 15px !important; height: 15px !important; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.sh-dot > i, .sh-ring > i, .sh-dbl > i { border-radius: 50% !important; }
+.sh-ring > i { -webkit-mask: radial-gradient(circle closest-side, transparent 54%, #000 60%) !important; mask: radial-gradient(circle closest-side, transparent 54%, #000 60%) !important; }
+.sh-dbl > i { -webkit-mask: radial-gradient(circle closest-side, #000 36%, transparent 42%, transparent 66%, #000 72%) !important; mask: radial-gradient(circle closest-side, #000 36%, transparent 42%, transparent 66%, #000 72%) !important; }
+.sh-sq > i, .sh-sqo > i { border-radius: 1px !important; }
+.sh-sqo > i { clip-path: polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,22% 22%,78% 22%,78% 78%,22% 78%,22% 22%) !important; }
+.sh-tri > i { clip-path: polygon(50% 4%,100% 94%,0 94%) !important; }
+.sh-trid > i { clip-path: polygon(0 6%,100% 6%,50% 96%) !important; }
+.sh-dia > i { clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%) !important; }
+.sh-star > i { clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%) !important; }
+.lydot.sh-star > i { width: 15px !important; height: 15px !important; }
+.sh-hex > i { clip-path: polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%) !important; }
+.sh-plus > i { clip-path: polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%) !important; }
+.sh-heart > i { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C5 16 1 12 1 7.500A6 6 0 0 1 12 4.500A6 6 0 0 1 23 7.500C23 12 19 16 12 22z'/%3E%3C/svg%3E") center/100% 100% no-repeat !important; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C5 16 1 12 1 7.500A6 6 0 0 1 12 4.500A6 6 0 0 1 23 7.500C23 12 19 16 12 22z'/%3E%3C/svg%3E") center/100% 100% no-repeat !important; }
+.lysh { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+.lysh button { display: flex; align-items: center; justify-content: center; height: 36px; padding: 0; border: 1px solid #d8cfb9; border-radius: 8px;
+  background: #fff; cursor: pointer; font: inherit; font-size: 11.5px; color: #5f5849; }
+.lysh .auto { grid-column: span 2; }
+.lysh button:hover { background: #f7f4ec; }
+.lysh button[aria-checked="true"] { border-color: #2f2a1d; box-shadow: 0 0 0 1.5px #2f2a1d; background: #f3faf8; }
+.lysh .lydot.sh { width: 18px; height: 18px; }
+.lysh .lydot.sh > i { width: 17px !important; height: 17px !important; background: var(--pick, #6b6455); }
+
+/* 카카오맵 바탕 — Leaflet 표시들 아래에 깝니다 */
+.kkmap { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.kkmap > div { width: 100%; height: 100%; transform-origin: 50% 50%; }
+#cmap.onkakao { background: #f3f1ea; }
+
+/* 내 위치 */
+.mebtn { position: absolute; right: 12px; bottom: 30px; z-index: 700; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border: 1px solid #cfc6b0; border-radius: 50%; background: #fff; color: #4a453a; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.mebtn.on { color: #2b7de9; border-color: #2b7de9; }
+.memsg { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 700; width: max-content; max-width: calc(100% - 40px);
+  padding: 9px 14px; border-radius: 10px; background: rgba(40,36,26,.9); color: #fff; font-size: 13px; line-height: 1.5; word-break: keep-all; }
+.memsg[hidden] { display: none; }
+.medot { width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: #2b7de9; box-shadow: 0 0 0 1px rgba(43,125,233,.5), 0 2px 6px rgba(0,0,0,.35); }
+
+/* 지도 파일 속 장소 하나 지우기 */
+.fpop .fpdel { display: block; margin-top: 8px; padding: 6px 12px; border: 1px solid #e0b9b3; border-radius: 7px; background: #fff; color: #b3453b; font: inherit; font-size: 12px; cursor: pointer; }
+.fpop .fpdel:hover { background: #f6dedb; }
+
+/* 등록 칸 — 고른 레이어의 하위 레이어를 바로 아랫줄에 폅니다 */
+.apsubs + .apsubs { margin-top: 7px; }
+.apkids { align-items: center; padding: 7px 10px; border-radius: 12px; background: #f6f3ea; }
+.apmum { font-size: 12px; font-weight: 600; color: #6b6455; margin-right: 2px; }
+.apmore { font-style: normal; font-size: 10px; color: #8b8474; }
+.apcat.on .apmore { color: #fff; }
+.apcat.way { border-color: #5c6068 !important; box-shadow: inset 0 0 0 1px #5c6068; font-weight: 700; }
+.apfiles { padding: 6px 13px; border: 1px dashed #b9ae94; border-radius: 99px; background: none; color: #6b6455; font: inherit; font-size: 12.5px; cursor: pointer; }
+.apfiles:hover { border-color: #4f9d92; color: #2f7d6f; }
+
+/* 레이어 고치기 창 — 상위 · 하위 고르기 */
+.lymum { margin-top: 12px; }
+.lymum select { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid #cfc6b0; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; }
+.lykids { margin-top: 10px; font-size: 12.5px; }
+.lykids summary { cursor: pointer; font-weight: 600; }
+.lykids div { max-height: 170px; overflow-y: auto; margin-top: 6px; padding: 4px 8px; border: 1px solid #e6dfcb; border-radius: 8px; }
+.lyjoin .lykids label { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-weight: 400; cursor: pointer; }
+.lyjoin .lykids input { display: inline-block; width: 16px; height: 16px; margin: 0; padding: 0; flex: none; }
+.lyjoin { max-height: 92vh; overflow-y: auto; }
+
+.layers .lynone { flex: none; margin: 0 0 6px; border-color: #4f9d92; color: #2f7d6f; font-weight: 600; }

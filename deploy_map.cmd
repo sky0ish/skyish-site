@@ -4,9 +4,9 @@ echo ==== skyish.kr deploy : MAP ====
 echo  This takes 1-3 minutes. Please wait until DONE appears.
 if exist ".git\index.lock" goto busy
 git config gc.auto 0
-git add map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
-git diff --cached --quiet -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
-if errorlevel 1 git commit -m "MAP: nest, merge and rename layers" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css deploy_map.cmd
+git add map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
+git diff --cached --quiet -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
+if errorlevel 1 git commit -m "MAP: food map app, kakao base map, my location" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/js/map-key.js assets/data/embed-maps.json tools/map/build_embed.py assets/css/seoul-map.css foodmap/index.html foodmap/app.webmanifest foodmap/icon-180.png foodmap/icon-192.png foodmap/icon-512.png foodmap/maskable-512.png app.html deploy_map.cmd
 echo.
 echo ---- pull ----
 git pull --rebase --autostash origin main
@@ -16,7 +16,7 @@ echo ---- push ----
 git push origin main
 if errorlevel 1 goto fail
 echo.
-echo ==== DONE. skyish.kr/map.html will be updated in 1-2 minutes ====
+echo ==== DONE. skyish.kr/map.html and skyish.kr/foodmap/ will be updated in 1-2 minutes ====
 goto end
 :busy
 echo [X] Another deploy window is still running. Close this one and wait.

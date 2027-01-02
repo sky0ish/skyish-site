@@ -1,0 +1,18 @@
+{
+  "id": "/foodmap/",
+  "name": "맛집지도 — skyish.kr",
+  "short_name": "맛집지도",
+  "description": "내가 모은 맛집·카페·여행지를 지도에서 봅니다.",
+  "start_url": "/foodmap/?src=pwa",
+  "scope": "/foodmap/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fffaf2",
+  "theme_color": "#c8552b",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>맛집지도</title>
+
+<!-- 지도만 따로 쓰는 어플입니다. 지도 자체는 map.html 과 같은 파일(seoul-map.js)을 쓰므로
+     한쪽에서 고친 장소·레이어가 다른 쪽에도 그대로 보입니다. -->
+<link rel="manifest" href="foodmap/app.webmanifest">
+<meta name="theme-color" content="#c8552b">
+<link rel="apple-touch-icon" href="foodmap/icon-180.png">
+<link rel="icon" href="foodmap/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="맛집지도">
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
+<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701021800">
+<style>
+  :root { --top: 50px; --bot: 56px; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+    --ink: #2f2a1d; --line: #e6dfcb; --teal: #4f9d92; --hot: #c8552b; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #fffaf2;
+    -webkit-text-size-adjust: 100%; }
+
+  /* 위 — 이름과 갈래 */
+  .ft { position: fixed; inset: 0 0 auto; z-index: 800; height: calc(var(--top) + var(--st)); padding: var(--st) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #fff; border-bottom: 1px solid var(--line); }
+  .ft a { color: inherit; text-decoration: none; }
+  .ft__back { flex: none; padding: 10px 4px; font-size: 13px; font-weight: 700; color: #2f7d6f !important; white-space: nowrap; }
+  .ft__back[hidden], .ft__in[hidden] { display: none; }
+  .ft nav { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .ft nav::-webkit-scrollbar { display: none; }
+  .ft nav a { flex: none; padding: 8px 13px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; background: #fff; }
+  .ft nav a.on { background: var(--hot); border-color: var(--hot); color: #fff; font-weight: 700; }
+  .ft__in { flex: none; padding: 8px 12px; border-radius: 99px; background: #2f2a1d; color: #fff !important; font-size: 12.5px; font-weight: 700; }
+
+  /* 가운데 — 지도가 화면을 가득 채웁니다 */
+  #mapapp .mapwrap { position: static; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  #mapapp .maprow, #mapapp .maprow.tall { display: block; height: auto !important; }
+  #mapapp .mapbox { position: fixed; top: calc(var(--top) + var(--st)); bottom: calc(var(--bot) + var(--sb)); left: 0; right: 0; width: auto; height: auto !important; }
+  #mapapp .mapside { display: contents; }
+  #mapapp .maptip { display: none; }
+
+  /* 아래 — 단추 */
+  .fb { position: fixed; inset: auto 0 0; z-index: 860; height: calc(var(--bot) + var(--sb)); padding-bottom: var(--sb); display: flex; background: #fff; border-top: 1px solid var(--line); }
+  .fb button { flex: 1; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: #6b6455; cursor: pointer; }
+  .fb button[hidden] { display: none; }
+  .fb i { display: block; font-style: normal; font-size: 18px; line-height: 1.2; }
+  .fb button[aria-pressed="true"] { color: var(--hot); }
+
+  /* 아래에서 올라오는 판 — 레이어 · 목록 · 장소 추가 */
+  #mapapp .layers, #mapapp .plist, #mapapp .addplace { display: none; position: fixed; left: 0; right: 0; bottom: calc(var(--bot) + var(--sb)); z-index: 850;
+    width: auto; height: auto; max-height: 62vh; margin: 0; padding: 14px 14px 18px; overflow-y: auto; overscroll-behavior: contain;
+    background: #fff; border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgba(40,30,10,.2); }
+  #mapapp .plist { height: 62vh; padding: 10px 6px 0; overflow: hidden; }
+  body[data-sheet="layers"] #mapapp .layers { display: flex; flex-direction: column; flex-wrap: nowrap; }
+  body[data-sheet="list"] #mapapp .plist { display: flex; }
+  body[data-sheet="add"] #mapapp .addplace.on { display: block; max-height: 74vh; }
+
+  /* 손가락으로 누르기 좋은 크기로 */
+  #mapapp .lyboxes { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; flex: none; }
+  #mapapp .layers > * { flex: none; }
+  #mapapp .lytitle { font-size: 13px; margin-top: 10px; }
+  #mapapp .layers .ly, #mapapp .layers .ly[data-d] { min-height: 38px; font-size: 14.5px; gap: 7px; }
+  #mapapp .layers .ly input[type="checkbox"] { zoom: 1.35; }
+  #mapapp .layers .ly .lyfold { width: 26px; height: 34px; font-size: 14px; }
+  #mapapp .layers .ly .lyren, #mapapp .layers .ly .lyx { display: block; min-width: 30px; height: 34px; font-size: 15px; }
+  #mapapp .lyall, #mapapp .lysel { min-height: 40px; font-size: 14px; }
+  #mapapp .lyadd input, #mapapp .lyadd button { min-height: 40px; font-size: 16px; }
+  #mapapp .plist .plname, #mapapp .plist .plfood { padding: 10px 2px; }
+  #mapapp .plist .plname, #mapapp .plist .plfood b { font-size: 14.5px; }
+  #mapapp .plist .plfood small { font-size: 12px; }
+  #mapapp .plist .pledit, #mapapp .plist .pldel { min-width: 34px; height: 36px; font-size: 15px; }
+  #mapapp .addplace input, #mapapp .addplace textarea { font-size: 16px; }   /* 16px 보다 작으면 아이폰이 화면을 확대합니다 */
+  .pmodal { bottom: calc(var(--bot) + var(--sb)); }
+  .movebar { bottom: calc(var(--bot) + var(--sb) + 12px); }
+
+  /* 어플로 깔기 안내 */
+  .inst { position: fixed; left: 10px; right: 10px; top: calc(var(--top) + var(--st) + 10px); z-index: 790; max-width: 460px; margin: 0 auto; padding: 11px 12px 11px 14px;
+    display: flex; align-items: center; gap: 10px; border-radius: 12px; background: #2f2a1d; color: #fff; font-size: 13px; line-height: 1.5; word-break: keep-all; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .inst[hidden] { display: none; }
+  .inst span { flex: 1; }
+  .inst button { flex: none; border: 0; border-radius: 99px; padding: 9px 14px; font: inherit; font-weight: 700; background: #fff; color: #2f2a1d; cursor: pointer; }
+  .inst button[hidden] { display: none; }
+  .inst .no { padding: 8px; background: none; color: #d8cfb9; }
+  body:has(.inst:not([hidden])) .leaflet-top { top: 84px; }
+
+  /* 넓은 화면(태블릿·PC) — 판을 왼쪽에 세웁니다 */
+  @media (min-width: 861px) {
+    #mapapp .layers, #mapapp .plist, #mapapp .addplace { right: auto; width: 380px; border-radius: 0 16px 0 0; }
+    .pmodal { top: calc(var(--top) + var(--st)); }
+  }
+</style>
+</head>
+<body data-sheet="">
+<header class="ft">
+  <a class="ft__back" id="back" href="app.html" hidden>‹ My WAY</a>
+  <nav id="mapGroups" aria-label="지도 갈래"></nav>
+  <a class="ft__in" id="goIn" href="auth/login.html" hidden>로그인</a>
+</header>
+
+<div class="inst" id="inst" hidden><span id="instMsg"></span><button type="button" id="instGo" hidden>깔기</button><button type="button" class="no" id="instNo" aria-label="닫기">✕</button></div>
+
+<div id="mapapp"></div>
+
+<nav class="fb" id="bar" aria-label="지도 도구">
+  <button type="button" data-s="" aria-pressed="true"><i>🗺️</i>지도</button>
+  <button type="button" data-s="layers" aria-pressed="false"><i>☰</i>레이어</button>
+  <button type="button" data-s="list" aria-pressed="false"><i>📋</i>목록</button>
+  <button type="button" data-s="add" aria-pressed="false" id="bAdd" hidden><i>＋</i>장소 추가</button>
+</nav>
+
+<script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
+<script type="module">
+  import { initMap } from "./assets/js/seoul-map.js?v=202701021800";
+  import { currentUser } from "./auth/auth.js";
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+
+  /* My WAY 에서 넘어왔으면 돌아가는 단추를 답니다 */
+  if (q.get("from") === "myway") ss.set("from-myway", "1");
+  $("back").hidden = !ss.get("from-myway");
+
+  /* 로그인 — 어플 안에서 한 번 하면 그대로 남습니다 */
+  $("goIn").href = "auth/login.html?next=" + encodeURIComponent("/foodmap/" + (q.get("g") ? "?g=" + q.get("g") : ""));
+  currentUser().then((u) => { $("goIn").hidden = !!u; }).catch(() => { $("goIn").hidden = false; });
+
+  /* 아래 단추 — 같은 단추를 다시 누르면 판이 내려갑니다 */
+  const sheet = (s) => {
+    document.body.dataset.sheet = s;
+    document.querySelectorAll("#bar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === s));
+  };
+  $("bar").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) sheet(document.body.dataset.sheet === b.dataset.s ? "" : b.dataset.s);
+  });
+
+  initMap("mapapp", { app: true, page: "foodmap/" }).then(wire);
+  document.title = "맛집지도";
+
+  function wire() {
+    document.title = "맛집지도";
+    const add = $("addplace"), pin = $("apPin"), box = document.querySelector(".mapbox");
+    $("bAdd").hidden = !add.classList.contains("on");
+    /* 목록에서 고르면 판을 내려 지도를 보여 줍니다 */
+    $("plist").addEventListener("click", (e) => { if (e.target.closest(".plname, .plfood")) sheet(""); });
+    /* 내용 고치기를 누르면 고치는 칸을, 「지도에서 찍기」 를 누르면 지도를 보여 줍니다 */
+    let was = add.classList.contains("editing"), wasPin = pin.classList.contains("on");
+    new MutationObserver(() => {
+      const ed = add.classList.contains("editing"), pi = pin.classList.contains("on");
+      if (ed && !was) sheet("add");
+      if (pi !== wasPin) sheet(pi ? "" : "add");
+      was = ed; wasPin = pi;
+    }).observe(add, { attributes: true, attributeFilter: ["class"], subtree: true });
+    /* 지도를 찍은 뒤에는 적던 칸으로 돌아갑니다. 그 밖에는 지도를 만지면 판이 내려갑니다 */
+    box.addEventListener("click", () => {
+      if (pin.classList.contains("on")) setTimeout(() => sheet("add"), 500);
+      else if (document.body.dataset.sheet) sheet("");
+    });
+  }
+
+  /* 어플로 깔기 — 이미 어플로 열었으면 나오지 않습니다 */
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let ask = null, no = null;
+  try { no = localStorage.getItem("foodmap-inst"); } catch (e) {}
+  if (!standalone && !no) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const droid = /Android/.test(navigator.userAgent);
+    if (ios) $("instMsg").textContent = "어플로 깔기 — 사파리 아래 공유 단추 → 「홈 화면에 추가」";
+    else if (droid) $("instMsg").textContent = "어플로 깔기 — 크롬 ⋮ 메뉴 → 「홈 화면에 추가」";
+    $("inst").hidden = !(ios || droid);
+  }
+  addEventListener("beforeinstallprompt", (e) => {
+    if (no) return;
+    e.preventDefault(); ask = e;
+    $("instMsg").textContent = "맛집지도를 어플로 깔 수 있습니다.";
+    $("instGo").hidden = false; $("inst").hidden = false;
+  });
+  $("instGo").addEventListener("click", async () => { if (ask) { ask.prompt(); await ask.userChoice; ask = null; } $("inst").hidden = true; });
+  addEventListener("appinstalled", () => { $("inst").hidden = true; });
+  $("instNo").addEventListener("click", () => { $("inst").hidden = true; try { localStorage.setItem("foodmap-inst", "1"); } catch (e) {} });
+
+  /* 옛 화면을 들고 있으면 한 번만 새로 엽니다 */
+  const mine = "202701021800";
+  fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
+    const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
+    if (!v || v === mine || ss.get("fmap-v") === v) return;
+    ss.set("fmap-v", v);
+    location.reload();
+  }).catch(() => {});
+</script>
+</body>
+</html>
