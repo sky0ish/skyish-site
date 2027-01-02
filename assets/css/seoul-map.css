@@ -873,3 +873,6 @@
   .grip:focus-visible { outline: none; }
 }
 body.gripping { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+
+/* 구글 지도 표시 — 구글 규정상 가리거나 지우면 안 됩니다 */
+.ggmark { font: 500 14px/1 Roboto, Arial, sans-serif; color: #5e5e5e; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }

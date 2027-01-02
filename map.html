@@ -17,10 +17,10 @@
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030100">
+  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030200">
   <link rel="stylesheet" href="assets/css/theme-maps.css?v=202610181700">
   <style>
-    /* ── 배너 — 도시 야경 사진 위에 서울 스카이라인 (u-tokyo.kr MAP 과 같은 사진) ── */
+    /* ── 배너 — 도시 야경 사진 위에 도쿄 스카이라인 (u-tokyo.kr MAP 과 같은 배너) ── */
     .banner {
       position: relative; overflow: hidden; padding-bottom: 0;
       margin-top: 76px;                       /* 고정 헤더 높이만큼 */
@@ -46,7 +46,7 @@
       font-family: 'Noto Serif KR', serif; font-size: 27px; font-weight: 600;
       color: #fdf6ea; text-shadow: 0 2px 22px rgba(0,0,0,.75); margin: 0;
     }
-    /* 아래줄 : 왼쪽으로 뻗는 흰 선 — 오른쪽 서울 스카이라인 */
+    /* 아래줄 : 왼쪽으로 뻗는 흰 선 — 오른쪽 도쿄 스카이라인 */
     .skyrow {
       position: relative; z-index: 3; max-width: 1180px; margin: -6px auto 0;
       padding: 0 var(--gutter) 14px; display: flex; align-items: flex-end;
@@ -114,7 +114,7 @@
       </div>
       <div class="skyrow">
         <span class="ssline"></span>
-        <img class="ssky" src="assets/img/seoul-skyline.svg" alt="서울 스카이라인">
+        <img class="ssky" src="assets/img/tokyo-skyline.png" alt="도쿄 스카이라인">
       </div>
     </div>
 
@@ -136,11 +136,11 @@
   <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
   <script src="assets/js/main.js?v=202610051200" defer></script>
   <script type="module">
-    import { initMap } from "./assets/js/seoul-map.js?v=202701030100";
+    import { initMap } from "./assets/js/seoul-map.js?v=202701030200";
     initMap();
 
     /* 브라우저가 옛 화면을 들고 있으면 한 번만 새로 엽니다 — Ctrl+F5 를 안 눌러도 되게 */
-    const mine = "202701030100";
+    const mine = "202701030200";
     fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
       const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
       if (!v || v === mine || sessionStorage.getItem("map-v") === v) return;

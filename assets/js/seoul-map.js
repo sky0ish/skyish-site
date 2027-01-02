@@ -219,6 +219,70 @@ const KakaoLayer = L.Layer.extend({
   },
 });
 
+/* ── 구글 지도 바탕 ──  구글의 공식 타일(Map Tiles API)만 씁니다.
+   map-key.js 의 GOOGLE_MAPS_KEY 가 비어 있으면 고르는 칸에 나오지 않습니다. */
+const GTILE = "https://tile.googleapis.com/v1/";
+let googleKeyWait = null;
+const googleKey = () => googleKeyWait || (googleKeyWait =
+  import("./map-key.js?v=" + Math.floor(Date.now() / 6e5)).then(m => String(m.GOOGLE_MAPS_KEY || "").trim()).catch(() => ""));
+const googleSes = {};
+/** 타일을 받을 표(session)를 얻습니다. 안 되면 null → 기본 지도로 보여 줍니다 */
+async function googleReady(type) {
+  const had = googleSes[type];
+  if (had && had.until > Date.now() + 6e5) return had;
+  const key = await googleKey();
+  if (!key) return null;
+  try {
+    const body = { mapType: type, language: "ko", region: "KR" };
+    if (type === "satellite") body.layerTypes = ["layerRoadmap"];      // 위성사진 위에 길·지명
+    const r = await fetch(GTILE + "createSession?key=" + encodeURIComponent(key), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok || !j.session) throw new Error((j.error && j.error.message) || "HTTP " + r.status);
+    return (googleSes[type] = { key, session: j.session, until: Number(j.expiry) * 1000 || Date.now() + 864e5 });
+  } catch (e) {
+    console.warn("구글 지도를 열지 못했습니다 — 키, Map Tiles API 사용 설정, 등록한 사이트(https://skyish.kr)를 확인해주세요.", e);
+    return null;
+  }
+}
+/** 구글 타일 + 구글 표시와 저작권(보는 자리마다 다름) */
+const GoogleLayer = L.TileLayer.extend({
+  initialize(ses) {
+    this.ses = ses;
+    L.TileLayer.prototype.initialize.call(this, GTILE + "2dtiles/{z}/{x}/{y}?session="
+      + encodeURIComponent(ses.session) + "&key=" + encodeURIComponent(ses.key), { maxZoom: 19 });
+  },
+  onAdd(map) {
+    L.TileLayer.prototype.onAdd.call(this, map);
+    this.mark = L.control({ position: "bottomleft" });
+    this.mark.onAdd = () => { const d = L.DomUtil.create("div", "ggmark"); d.textContent = "Google Maps"; return d; };
+    this.mark.addTo(map);
+    map.on("moveend", this.credit, this);
+    this.credit();
+  },
+  onRemove(map) {
+    map.off("moveend", this.credit, this);
+    clearTimeout(this.wait);
+    this.mark.remove();
+    if (this.said) map.attributionControl.removeAttribution(this.said);
+    this.said = "";
+    L.TileLayer.prototype.onRemove.call(this, map);
+  },
+  credit() {
+    clearTimeout(this.wait);
+    this.wait = setTimeout(async () => {
+      const m = this._map; if (!m) return;
+      const b = m.getBounds(), q = new URLSearchParams({ session: this.ses.session, key: this.ses.key, zoom: Math.round(m.getZoom()),
+        north: Math.min(85, b.getNorth()), south: Math.max(-85, b.getSouth()), east: Math.min(180, b.getEast()), west: Math.max(-180, b.getWest()) });
+      const j = await fetch("https://tile.googleapis.com/tile/v1/viewport?" + q).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!j || !j.copyright || this._map !== m) return;
+      if (this.said) m.attributionControl.removeAttribution(this.said);
+      this.said = String(j.copyright).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      m.attributionControl.addAttribution(this.said);
+    }, 400);
+  },
+});
+
 /* ── 카카오 장소 검색 ────────────────────────────────────────
    상호를 적으면 네이버지도처럼 도로명 주소까지 나오게 합니다.
    열쇠는 assets/js/map-key.js 에 있고, 비어 있거나 막히면 null 을 돌려
@@ -334,6 +398,8 @@ export const BASEMAPS = [
   /* 카카오는 타일 주소가 아니라 카카오 프로그램으로 그립니다 (아래 kakaoLayer) — 국내만 나옵니다 */
   { k: "kakao", n: "카카오맵", sub: "국내", kakao: "ROADMAP" },
   { k: "kakaosat", n: "카카오맵 위성", sub: "국내", kakao: "HYBRID" },
+  { k: "google", n: "구글지도", sub: "Google", google: "roadmap" },
+  { k: "googlesat", n: "구글지도 위성", sub: "Google", google: "satellite" },
   { k: "osm", n: "기본", sub: "OpenStreetMap",
     url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     att: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
@@ -610,7 +676,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
        밝은 회색(Esri Light Gray)은 16까지뿐이라, 그 너머로 확대하면
        Esri 가 「Map data not yet available」 판을 보냅니다 — 열쇠 문제가 아닙니다.
        maxNativeZoom 을 정해 주면 한계 너머에서는 있는 타일을 늘려 보여 줍니다. */
-    baseLayer = b.kakao ? new KakaoLayer(b.kakao) : L.tileLayer(b.url, {
+    baseLayer = b.google ? new GoogleLayer(googleSes[b.google]) : b.kakao ? new KakaoLayer(b.kakao) : L.tileLayer(b.url, {
       maxZoom: 19,
       maxNativeZoom: b.native || b.maxZoom || 19,
       subdomains: b.sd === false ? [] : ["a", "b", "c"],
@@ -633,6 +699,11 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       }
       if (kakaoDead || !inKorea(map.getCenter()) || map.getZoom() < 6) b = baseOf("osm");
     }
+    if (b.google) {
+      const ok = await googleReady(b.google);
+      if (baseWant !== b.k) return;
+      if (!ok) b = baseOf("osm");
+    }
     if (b.k !== baseLive) putBase(b);
   }
   function setBase(k) {
@@ -640,6 +711,8 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     return fitBase();
   }
   const baseSel = document.getElementById("lyBase");
+  /* 구글은 열쇠를 넣은 뒤에만 고를 수 있습니다 */
+  googleKey().then((key) => { if (!key) baseSel.querySelectorAll('[value^="google"]').forEach(o => o.remove()); });
   baseSel.innerHTML = BASEMAPS.map(b => `<option value="${b.k}">${b.n}</option>`).join("");
   let saved = "";
   try { saved = localStorage.getItem(LS_BASE) || ""; } catch (e) {}
