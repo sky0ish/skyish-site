@@ -17,7 +17,7 @@
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030500">
+  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030600">
   <link rel="stylesheet" href="assets/css/theme-maps.css?v=202610181700">
   <style>
     /* ── 배너 — 서울 야경 사진 위에 서울 스카이라인 그림 ── */
@@ -124,11 +124,11 @@
   <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
   <script src="assets/js/main.js?v=202610051200" defer></script>
   <script type="module">
-    import { initMap } from "./assets/js/seoul-map.js?v=202701030500";
+    import { initMap } from "./assets/js/seoul-map.js?v=202701030600";
     initMap();
 
     /* 브라우저가 옛 화면을 들고 있으면 한 번만 새로 엽니다 — Ctrl+F5 를 안 눌러도 되게 */
-    const mine = "202701030500";
+    const mine = "202701030600";
     fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
       const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
       if (!v || v === mine || sessionStorage.getItem("map-v") === v) return;

@@ -58,7 +58,10 @@ async function looksText(file) {
 /* ── 읽은 줄에서 이름 · 주소 · 정보를 골라냅니다 ── */
 const PREF = "東京都|北海道|京都府|大阪府|[一-龥]{2,3}県";
 const SIDO = "서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주";
-const ADDR = new RegExp(`(?:일본\\s*|日本\\s*)?(?<![\\d-])[〒T7]\\s?\\d{3}-\\d{4}(?![\\d-])|${PREF}|(?:${SIDO})[가-힣]*\\s+[가-힣]+(?:시|군|구|읍|면|동|로|길)|[가-힣]{2,}(?:시|군|구)\\s+[가-힣\\d]+(?:로|길|동|읍|면|리)|^[가-힣\\d]+(?:로|길)\\s?\\d+|[\\d-]+\\s*(?:Chome|[A-Z][a-z]+,).*(?:City|Tokyo|Osaka|Kyoto|Japan)|^[一-龥]{1,4}[市区].{0,20}\\d`);
+/* 영문 주소 — 나라 이름으로 끝나거나, 번지와 길 이름이 있거나, 국내 주소의 영문 표기(…-ro, …-gu) */
+const LAND = "Japan|Korea|China|Taiwan|Hong Kong|Singapore|Thailand|Vietnam|Malaysia|Indonesia|Philippines|India|Australia|New Zealand|Canada|United States|USA|United Kingdom|UK|Ireland|France|Germany|Italy|Spain|Portugal|Netherlands|Belgium|Switzerland|Austria|Denmark|Sweden|Norway|Finland|Poland|Czechia|Hungary|Greece|Türkiye|Turkey|United Arab Emirates|Mexico|Brazil";
+const EN = `^(?=.*\\d).*,\\s*(?:(?:South|Republic of)\\s)?(?:${LAND})\\.?$|\\d+[\\w-]*,?\\s(?:[\\wÀ-ž.'-]+\\s){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Square|Sq|Plaza|Way)\\b.*,|^(?=.*\\d).*[A-Za-z\\d]-(?:daero|ro|gil|gu|si)\\b.*,`;
+const ADDR = new RegExp(`${EN}|(?:일본\\s*|日本\\s*)?(?<![\\d-])[〒T7]\\s?\\d{3}-\\d{4}(?![\\d-])|${PREF}|(?:${SIDO})[가-힣]*\\s+[가-힣]+(?:시|군|구|읍|면|동|로|길)|[가-힣]{2,}(?:시|군|구)\\s+[가-힣\\d]+(?:로|길|동|읍|면|리)|^[가-힣\\d]+(?:로|길)\\s?\\d+|[\\d-]+\\s*(?:Chome|[A-Z][a-z]+,).*(?:City|Tokyo|Osaka|Kyoto|Japan)|^[一-龥]{1,4}[市区].{0,20}\\d`);
 const LBL = { name: /^(?:店舗名|店名|名称|상호명?|매장명|가게\s?이름|업체명)/, addr: /^(?:住\s*所|所在地|도로명\s?주소|지번\s?주소|주\s*소|Address)/i,
   kind: /^(?:ジャンル|業種|업종|카테고리|분류)/, open: /^(?:営業時間|영업\s?시간|Hours)/i };
 const MENU = /^(?:경로|저장|주변|공유|홈|소식|메뉴|리뷰|사진|길찾기|개요|정보|예약|출발|도착|전화|거리뷰|ルート|保存|付近|共有|概要|メニュー|クチコミ|写真|予約|店舗基本情報|基本情報|Directions|Save|Nearby|Share|Overview|Menu|Reviews|Photos|About)(?:\s|$)/i;
@@ -102,7 +105,7 @@ function parse(data) {
       a += " " + r.t;
     }
     out.addr = junk(a).replace(/^(일본|日本)?\s*[T7〒]\s?(?=\d{3}-\d{4}(?!\d))/, (x, j) => (j ? j + " " : "") + "〒")
-      .replace(/([一-龥]) (?=\d+(?:丁目|-\d))/g, "$1").replace(/^서물/, "서울")
+      .replace(/([一-龥]) (?=\d+(?:丁目|-\d))/g, "$1").replace(/^서물/, "서울").replace(/\bll(?=[a-z])/g, "Il")
       .replace(/([都道府県市区町村].*\d)\.(?=\d)/g, "$1-")
       .replace(/\s*(?:지도\s?보기|지도|복사|地図を見る|大きな地図|地図)$/, "").slice(0, 160);
   }

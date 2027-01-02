@@ -600,6 +600,7 @@ const SHELL = `
       <h3 id="pName"></h3>
       <div class="paddr" id="pAddr"></div>
       <div class="pjp" id="pJp"></div>
+      <div class="pemsg" id="pShot" role="status" style="font-size:14px;line-height:1.6" hidden></div>
       <img class="pimg" id="pImg" alt="" style="display:none;">
       <div class="pblock" id="pNoteBox" style="display:none;">
         <div class="plab">이곳의 특징</div>
@@ -2454,6 +2455,39 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   document.getElementById("pClose").addEventListener("click", close);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
+  /** 주소에 번지가 없는 장소를 열면 올려 둔 사진에서 주소를 읽어, 한 번 눌러 바꿀 수 있게 보여 줍니다 (고칠 수 있는 분께만) */
+  const shotSeen = new Map();
+  let shotOn = 0;
+  async function offerAddr(p, may) {
+    const box = document.getElementById("pShot"), mine = ++shotOn;
+    box.hidden = true; box.textContent = "";
+    if (!may || !p.image_url || /\d/.test(p.address || "")) return;
+    let addr = shotSeen.get(p.image_url);
+    if (addr === undefined) {
+      try {
+        box.textContent = "사진에 적힌 주소를 읽는 중… (처음 한 번은 10초 넘게 걸릴 수 있습니다)"; box.hidden = false;
+        const m = await import("./card-ocr.js?v=3");
+        const file = await fetch(p.image_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); });
+        addr = ((await m.readPhoto(file)) || {}).addr || "";
+        shotSeen.set(p.image_url, addr);
+      } catch (e) { console.warn("사진 속 주소를 읽지 못했습니다", e); addr = ""; }
+    }
+    if (mine !== shotOn) return;
+    box.hidden = !addr;
+    if (!addr) return;
+    box.textContent = "사진에 적힌 주소: " + addr + " ";
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "apagain"; b.textContent = "이 주소로 바꾸기";
+    b.onclick = async () => {
+      const v = { eName: p.name, eAddr: addr, eNote: p.note, eMemo: p.memory };
+      for (const k in v) document.getElementById(k).value = v[k] || "";
+      b.disabled = true; b.textContent = "바꾸는 중…";
+      await document.getElementById("eSave").onclick({ target: b });
+      if (p.address !== addr) { b.disabled = false; b.textContent = "이 주소로 바꾸기"; box.append(" " + document.getElementById("eMsg").textContent); }
+    };
+    box.append(b);
+  }
+
   function open(i) {
     const p = places[i];
     if (!p) return;
@@ -2618,6 +2652,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     del.onclick = async () => {
       if (await rowGone(p)) { close(); draw(); }
     };
+    offerAddr(p, canEdit);
     modal.classList.add("on");
   }
 
@@ -2628,7 +2663,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const say = (t) => { $(msgId).textContent = t; };
     const asked = typeof src === "string";
     try {
-      const m = await import("./card-ocr.js?v=2");
+      const m = await import("./card-ocr.js?v=3");
       if (asked) say("사진에서 주소를 읽는 중… (처음 한 번은 10초 넘게 걸릴 수 있습니다)");
       const file = asked ? await fetch(src).then((r) => { if (!r.ok) throw new Error("사진을 불러오지 못했습니다."); return r.blob(); }) : src;
       if (!asked) say("사진에 적힌 주소가 있는지 보는 중… (처음 한 번은 10초 넘게 걸릴 수 있습니다)");
@@ -2674,6 +2709,8 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   }
   /** 장소 고치기에서 쓰는 주소 찾기 — 해외 장소는 국내에서 찾지 않습니다 */
   async function spotOf(addr, p) {
+    const far = await latinSpot(addr);
+    if (far !== undefined) return far;
     const korean = /[가-힣](시|도|군|구|읍|면|동|로|길)(\s|\d|$)/.test(addr) && !/^(일본|중국|대만|미국|태국|베트남)/.test(addr);
     if (korean || inKorea(p)) return geocode(addr);
     const jp = await japanSpot(addr);
@@ -2682,7 +2719,26 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       { headers: { Accept: "application/json" } }).then(r => r.json()).catch(() => []);
     return (w && w[0]) || null;
   }
+  /** 영문 주소의 자리 — 국내는 카카오, 그 밖은 온 세계에서 찾습니다. 영문이 아니거나 일본이면 undefined (그쪽 찾기에 맡깁니다) */
+  async function latinSpot(raw) {
+    const t = String(raw || "").trim();
+    if (!/\d/.test(t) || !/[A-Za-z]{3}/.test(t) || !t.includes(",") || /[가-힣\u3040-\u30ff\u4e00-\u9fff〒]/.test(t)) return undefined;
+    if (/\b(?:Japan|Tokyo|Osaka|Kyoto)\b|\d\s*Chome/i.test(t)) return undefined;
+    const kr = /\bKorea\b|[A-Za-z\d]-(?:daero|ro|gil|gu|si|do)\b/.test(t);
+    if (kr) { const k = (await kakaoAddr(t))[0]; if (k) return k; }
+    const part = t.split(",").map((x) => x.trim());
+    for (let i = 0; i < Math.min(3, part.length - 1); i++) {             // 안 나오면 앞(건물·번지)부터 덜어 냅니다
+      const j = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&extratags=1&namedetails=1&accept-language=ko"
+        + (kr ? "&countrycodes=kr" : "") + "&q=" + encodeURIComponent(part.slice(i).join(", ")), { headers: { Accept: "application/json" } })
+        .then((r) => r.json()).catch(() => null);
+      if (j && j[0]) return j[0];
+      await new Promise((ok) => setTimeout(ok, 1100));
+    }
+    return null;
+  }
   async function geocode(raw) {
+    const far = await latinSpot(raw);
+    if (far !== undefined) return far;
     const one = async (q, extra = "") => {
       try {
         const u = "https://nominatim.openstreetmap.org/search?format=json&limit=1"
@@ -3042,7 +3098,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     zone.addEventListener("drop", (e) => setFile((e.dataTransfer?.files || [])[0]));
     // 붙여넣기 (화면 어디서 눌러도 이 칸에 들어갑니다)
     /* 가게 정보 캡처나 주소 이미지를 붙여넣으면 글자로 읽어 칸을 채웁니다 */
-    import("./card-ocr.js?v=2").then((m) => {
+    import("./card-ocr.js?v=3").then((m) => {
       const $ = (id) => document.getElementById(id), to = (id) => (t) => { $(id).textContent = t; };
       m.wireCard({ name: $("apName"), addr: $("apAddr"), note: $("apNote"), btn: $("apCard"), say: to("apMsg"), photo: setFile });
       m.wireCard({ name: $("eName"), addr: $("eAddr"), note: $("eNote"), btn: $("eCard"), say: to("eMsg") });
