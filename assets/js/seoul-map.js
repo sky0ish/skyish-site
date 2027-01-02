@@ -578,7 +578,6 @@ const SHELL = `
         <img id="apPrev" alt="" style="display:none;">
       </label>
       <button class="apbtn" id="apGo">지도에 올리기</button>
-      <button type="button" class="appin" id="apCancel" hidden>취소</button>
     </div>
     <div class="apmsg" id="apMsg">주소를 적으면 위치를 찾아 지도 위에 표시로 올려드립니다.</div>
   </div>
@@ -623,6 +622,12 @@ const SHELL = `
         <input type="text" id="eNote" maxlength="200" placeholder="어떤 곳인지 한 줄로">
         <label class="plab" for="eMemo">추천사유 및 추억</label>
         <textarea id="eMemo" maxlength="600" rows="3" placeholder="왜 좋았는지, 어떤 기억이 있는지"></textarea>
+        <span class="plab">사진</span>
+        <label class="apdrop" id="eDrop">
+          <span id="eImgMsg"></span>
+          <input type="file" id="eImg" accept="image/*" hidden>
+          <img id="ePrev" alt="" style="display:none;">
+        </label>
         <div class="peditfoot">
           <button class="pbtn" id="eCancel" type="button">그만두기</button>
           <button class="pbtn save" id="eSave" type="button">저장하기</button>
@@ -1598,7 +1603,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   }
 
   function refresh() {
-    if (!editing && !regOk(regCat)) regCat = legOf(regGrp)[0];
+    if (!regOk(regCat)) regCat = legOf(regGrp)[0];
     drawBoxes(); tabHtml(); return draw();
   }
 
@@ -1904,7 +1909,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const s = e.target.closest && e.target.closest(".fpstar");
     if (s && !s.disabled) { s.disabled = true; favPin(foodAll.find((x) => x.key === s.dataset.k), +s.dataset.n).then(() => { s.disabled = false; }); }
     const f = e.target.closest && e.target.closest(".fpfix");
-    if (f) { map.closePopup(); startEdit(pinRow(foodAll.find((x) => x.key === f.dataset.k), +f.dataset.n)); }
+    if (f) { map.closePopup(); open(pinRow(foodAll.find((x) => x.key === f.dataset.k), +f.dataset.n), true); }
   }, true);                                  // 말풍선은 클릭을 밖으로 내보내지 않으므로 먼저 받습니다
   function foodMake(L2) {
     const r = rootOf(EM_MARK + L2.key), host = isEmbed(r) ? embedBy(r) || L2 : null;
@@ -1927,7 +1932,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       (isAdmin ? '<button type="button" class="fpdel" data-k="' + esc(L2.key) + '" data-n="' + n + '">이 장소 지우기</button>' +
         '<button type="button" class="fpstar" data-k="' + esc(L2.key) + '" data-n="' + n + '">☆ My Favorite</button>' +
         '<button type="button" class="fpfix" data-k="' + esc(L2.key) + '" data-n="' + n + '">✎ 내용 고치기</button>' : "") + "</div>")
-      .on("popupopen", () => fillForm(pinRow(L2, n))).addTo(g));
+      .addTo(g));
     return (foodMade[L2.key] = { g, marks, look });
   }
   const restOf = (L2) => (favOnly ? [] : L2.places).map((p, n) => n).filter((n) => !movedOut.has(embedId(L2, n)));
@@ -2053,7 +2058,6 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   /* 등록할 곳 — 화면과 별개로 고릅니다. 처음엔 지금 화면을 따릅니다.
      (tabHtml 밖에 두어야 눌러 고른 것이 다시 그릴 때 지워지지 않습니다) */
   let regGrp = ["hot", "urban", "estate", "food", "trip"].indexOf(GRP) >= 0 ? GRP : "hot";
-  let editing = null;                 // 고치는 중인 장소 { p, grp, cat } — 없으면 새로 올리는 중
   let regCat = legOf(regGrp).indexOf(cur) >= 0 ? cur : legOf(regGrp)[0];
 
   const regOk = (k) => legOf(regGrp).indexOf(k) >= 0 || (regGrp === GRP && !!k && isEmbed(k) && !!embedBy(k));
@@ -2193,7 +2197,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     firstFit = false;
   }
 
-  let nearAgain = null, hubOff = null, mute = false;   // 주변찾기 — 다시 그리기 · 기준 풀기 · 눌러도 칸을 안 바꾸기
+  let nearAgain = null, hubOff = null;                  // 주변찾기 — 다시 그리기 · 기준 풀기
   let boxAgain = null;                           // 사각형으로 골라 둔 것이 있으면 다시 그린 뒤 맞춥니다
   let drawTurn = 0;
   function draw() {
@@ -2216,7 +2220,6 @@ export async function initMap(mountId = "mapapp", opt = {}) {
         }).addTo(layer).on("click", () => open(i));
       });
       drawList();
-      syncForm();
       if (boxAgain) boxAgain();
       if (nearAgain) nearAgain();
       /* 처음 한 번만 서울 중구~양재를 담아 보여 드립니다.
@@ -2289,7 +2292,6 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     });
     if (error) { alert("지우기 실패: " + why(error)); return; }
     map.closePopup();
-    if (editing && editing.p.pin === embedId(L2, n)) endEdit();
     return draw();
   }
   async function pinBack(p) {
@@ -2306,7 +2308,6 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const t = sb.from("map_places");
     const { error } = await (keep ? t.update({ org: ROW_GONE + (p.org || "ALL") }) : t.delete()).eq("id", p.id);
     if (error) { alert("지우기 실패: " + why(error)); return false; }
-    if (editing && editing.p.id === p.id) endEdit();
     return true;
   }
   /** 파일에 박힌 지도 장소 줄들 */
@@ -2456,7 +2457,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
 
     box.querySelectorAll(".pledit").forEach(b => b.addEventListener("click", (e) => {
       e.stopPropagation();
-      startEdit(places[+b.dataset.i]);
+      open(+b.dataset.i, true);
     }));
     box.querySelectorAll(".plstar").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
@@ -2474,7 +2475,9 @@ export async function initMap(mountId = "mapapp", opt = {}) {
 
   // ── 장소 안내 창 ──
   const modal = document.getElementById("pmodal");
-  const close = () => modal.classList.remove("on");
+  /* 고치는 중인 창 — 적던 것이 있는지(dirty) · 붙여넣은 사진 받기(photo). 고치는 중이 아니면 null */
+  let editWin = null;
+  const close = () => { editWin = null; modal.classList.remove("on"); };
   document.getElementById("pClose").addEventListener("click", close);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
@@ -2511,12 +2514,14 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     box.append(b);
   }
 
-  function open(i) {
-    const p = places[i];
+  /** 장소 안내 창 열기 — i 는 places 의 차례이거나 장소 그 자체, edit 면 고치는 칸을 바로 폅니다 */
+  function open(i, edit) {
+    const p = typeof i === "object" ? i : places[i];
     if (!p) return;
-    fillForm(p);
+    if (editWin && editWin.dirty() && !confirm("고치던 내용이 있습니다. 저장하지 않고 다른 장소를 열까요?")) return;
+    editWin = null;
     document.getElementById("pCat").textContent =
-      wayOf(homeOf(p)) || (p.embed ? (embedOf(EM_MARK + p.embed) || {}).name : CAT_NAME[p.category]) || "";
+      (p.pin && (embedOf(p.home) || {}).name) || wayOf(homeOf(p)) || (p.embed ? (embedOf(EM_MARK + p.embed) || {}).name : CAT_NAME[p.category]) || "";
     document.getElementById("pName").textContent = p.name;
     document.getElementById("pAddr").textContent = p.address || "";
     document.getElementById("pMsg").textContent = "";
@@ -2556,7 +2561,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
        올린 사람이나 관리자만 켜고 끕니다.
        종합 갈래에서 「My Favorite 만」 으로 골라 볼 수 있습니다. */
     const fav = document.getElementById("pFav");
-    const canFav = !p.builtin && ((user && p.created_by === user.id) || isAdmin);
+    const canFav = !p.pin && (!p.builtin && ((user && p.created_by === user.id) || isAdmin));
     fav.style.display = canFav ? "" : (p.fav ? "" : "none");
     fav.classList.toggle("on", !!p.fav);
     fav.textContent = (p.fav ? "★" : "☆") + " My Favorite";
@@ -2575,7 +2580,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
 
     // 분류 바꾸기 — 바꾸면 지도 표시도 그 분류의 기호로 바뀝니다
     const sel = document.getElementById("pCatSel");
-    const canCat = !p.builtin && ((user && p.created_by === user.id) || isAdmin);
+    const canCat = !p.builtin && !p.pin && ((user && p.created_by === user.id) || isAdmin);
     sel.style.display = canCat ? "" : "none";
     if (canCat) {
       /* 오른쪽 레이어 판과 같은 차례 · 같은 위계로 늘어놓고, 이 판에 없는 분류는 게시판별로 뒤에 붙입니다 */
@@ -2591,8 +2596,8 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       sel.onchange = () => { close(); moveTo({ p }, sel.value); };
     }
     const mv = document.getElementById("pMove");
-    const canEdit = !p.builtin && ((user && p.created_by === user.id) || isAdmin);
-    mv.style.display = canEdit ? "" : "none";
+    const canEdit = p.pin ? isAdmin : !p.builtin && ((user && p.created_by === user.id) || isAdmin);
+    mv.style.display = canEdit && !p.pin && typeof i !== "object" ? "" : "none";
     mv.onclick = () => startMove(i);
 
     /* ── 내용 고치기 (이름 · 주소 · 특징 · 추천사유) ── */
@@ -2603,7 +2608,47 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     eMsg.textContent = "";
     showEdit(false);                           // 열 때는 늘 접힌 채로 (고치다 닫아도 이름·단추가 숨은 채 남지 않게)
 
+    /* 사진 바꾸기 — 고르거나, 끌어다 놓거나, 창이 열린 동안 Ctrl+V */
+    let shotFile = null;
+    const ids = { eName: "name", eAddr: "address", eNote: "note", eMemo: "memory" };
+    const win = {
+      dirty: () => !!shotFile || Object.keys(ids).some((k) => document.getElementById(k).value.trim() !== (p[ids[k]] || "").trim()),
+      photo: (f) => setShot(f),
+    };
+    function setShot(file) {
+      if (file && !/^image\//.test(file.type)) return;
+      shotFile = file || null;
+      const prev = document.getElementById("ePrev"), src = shotFile ? URL.createObjectURL(shotFile) : p.image_url || "";
+      prev.style.display = src ? "" : "none";
+      if (src) prev.src = src; else prev.removeAttribute("src");
+      document.getElementById("eImgMsg").innerHTML = shotFile ? "새 사진입니다. <b>저장하기</b> 를 누르면 바뀝니다."
+        : p.image_url ? "지금 사진입니다. <b>붙여넣거나(Ctrl+V)</b> 눌러서 고르면 바뀝니다."
+        : "<b>붙여넣거나(Ctrl+V)</b> 눌러서 고르세요.";
+      if (shotFile) offerShotAddr(shotFile);
+    }
+    /* 새 사진에 주소가 적혀 있으면, 한 번 눌러 바꿀 수 있게 보여 줍니다 (저절로 바꾸지는 않습니다) */
+    async function offerShotAddr(file) {
+      const box = document.getElementById("eAddr");
+      eMsg.textContent = "사진에 적힌 주소가 있는지 보는 중…";
+      const a = await shotAddr(file).catch(() => "");
+      if (editWin !== win || shotFile !== file) return;
+      eMsg.textContent = "";
+      if (!a || a === box.value.trim()) return;
+      eMsg.textContent = "사진에 적힌 주소: " + a + " ";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "apagain"; b.textContent = "이 주소로 바꾸기";
+      b.onclick = () => { box.value = a; eMsg.textContent = "주소를 바꿨습니다. 맞는지 보고 저장해주세요."; };
+      eMsg.append(b);
+    }
+    const eImg = document.getElementById("eImg"), eDrop = document.getElementById("eDrop");
+    eImg.value = "";
+    eImg.onchange = () => { if (eImg.files[0]) setShot(eImg.files[0]); };
+    eDrop.ondragover = (e) => { e.preventDefault(); eDrop.classList.add("on"); };
+    eDrop.ondragleave = () => eDrop.classList.remove("on");
+    eDrop.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); eDrop.classList.remove("on"); const f = (e.dataTransfer.files || [])[0]; if (f) setShot(f); };
+
     function showEdit(on) {
+      editWin = on ? win : null;
       editWrap.style.display = on ? "" : "none";
       // 고치는 동안에는 읽는 칸과 아래 단추줄을 감춥니다
       document.getElementById("pNoteBox").style.display = on ? "none" : (p.note ? "" : "none");
@@ -2618,6 +2663,13 @@ export async function initMap(mountId = "mapapp", opt = {}) {
         document.getElementById("eMemo").value = p.memory || "";
         eMsg.textContent = "";
         document.getElementById("eName").focus();
+        setShot(null);
+        if (p.pin && !p.address) {                     // 지도 파일에는 주소가 없어 자리로 찾아 채웁니다
+          const box = document.getElementById("eAddr"), hint = box.placeholder;
+          box.placeholder = "주소를 찾는 중…";
+          pinAddr(p).then((a) => { p.address = a; if (editWin === win && !box.value.trim()) box.value = a; })
+            .catch(() => {}).finally(() => { box.placeholder = hint; });
+        }
         /* 주소에 번지가 없고 사진이 있으면, 사진에 적힌 주소를 읽어 둡니다 */
         if (p.image_url && !/\d/.test(p.address || "")) photoAddr(p.image_url, "eAddr", "eMsg");
       }
@@ -2626,7 +2678,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       shot.onclick = () => photoAddr(p.image_url, "eAddr", "eMsg");
     }
     editBtn.onclick = () => showEdit(true);
-    document.getElementById("eCancel").onclick = () => showEdit(false);
+    document.getElementById("eCancel").onclick = () => (p.pin ? close() : showEdit(false));
 
     document.getElementById("eSave").onclick = async (ev) => {
       const name = document.getElementById("eName").value.trim();
@@ -2634,7 +2686,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       const memo = document.getElementById("eMemo").value.trim();
       const addr = document.getElementById("eAddr").value.trim();
       if (!name) { eMsg.textContent = "이름은 비워둘 수 없습니다."; return; }
-      if (!addr && p.address) { eMsg.textContent = "주소는 비워둘 수 없습니다."; return; }
+      if (!addr && (p.address || p.pin)) { eMsg.textContent = p.address ? "주소는 비워둘 수 없습니다." : "주소를 찾는 중입니다. 잠시 뒤 다시 눌러주세요."; return; }
       ev.target.disabled = true;
       /* 주소가 바뀌었으면 자리도 찾아 옮깁니다. 못 찾으면 주소만 바꾸고 자리는 그대로 둡니다 */
       const row = { name, note: note || null, memory: memo || null };
@@ -2646,21 +2698,35 @@ export async function initMap(mountId = "mapapp", opt = {}) {
         hit = await spotOf(addr, p).catch(() => null);
         if (hit) { row.lat = parseFloat(hit.lat); row.lng = parseFloat(hit.lon); }
       }
+      const shot = shotFile ? await putPhoto(shotFile, eMsg) : null;
+      if (shot && shot.error) { ev.target.disabled = false; eMsg.textContent = "사진 올리기 실패: " + shot.error.message; return; }
+      if (shot) Object.assign(row, shot);
       eMsg.textContent = "저장하는 중…";
-      const { error } = await sb.from("map_places").update(row).eq("id", p.id);
+      /* 지도 파일 속 장소는 처음 고칠 때 표에 옮겨 적습니다 (그새 옮겨졌으면 그 줄을 고칩니다) */
+      const put = p.pin && outRows[p.pin], id = p.pin ? (put && !isSign(put) ? put.id : null) : p.id;
+      const t = sb.from("map_places");
+      const { data, error } = await (id ? t.update(row).eq("id", id) : t.insert({
+        image_url: null, storage_path: null, address: addr, lat: p.lat, lng: p.lng, ...row,
+        grp: p.grp, category: firstOf(p.grp), org: p.home, post_id: p.pin,
+        owner_name: (me && me.is_admin) ? "" : ((me && me.name) || ""), owner_admin: !!(me && me.is_admin), created_by: user.id,
+      })).select("*");
       ev.target.disabled = false;
-      if (error) {
-        const m = error.message || "";
+      const saved = (data || [])[0];
+      if (error || !saved) {                          // 고칠 권한이 없으면 오류 없이 0줄로 돌아옵니다
+        if (shot) await sb.storage.from("map").remove([shot.storage_path]);
+        const m = error ? error.message || "" : "policy";
         eMsg.textContent = /row-level security|policy/i.test(m)
           ? "고칠 권한이 없습니다. 본인이 올린 장소만 고칠 수 있습니다."
           : "저장하지 못했습니다: " + m;
         return;
       }
+      if (shot && p.storage_path) await sb.storage.from("map").remove([p.storage_path]);      // 바뀐 옛 사진
+      shotFile = null;
       // 화면에 바로 반영합니다 (다시 불러오지 않아도 되도록)
       Object.assign(p, row);
       showEdit(false);
       await draw();                             // 지도 표시의 이름표도 새로
-      const n = places.findIndex((x) => x.id === p.id);
+      const n = places.findIndex((x) => x.id === saved.id);
       if (n < 0) { close(); return; }
       if (!modal.classList.contains("on")) return;       // 그 사이 창을 닫으셨습니다
       open(n);
@@ -2671,12 +2737,13 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     };
     const del = document.getElementById("pDel");
     const mine = !p.builtin && user && p.created_by === user.id;
-    del.style.display = (mine || (isAdmin && !p.builtin)) ? "" : "none";
+    del.style.display = !p.pin && (mine || (isAdmin && !p.builtin)) ? "" : "none";
     del.onclick = async () => {
       if (await rowGone(p)) { close(); draw(); }
     };
-    offerAddr(p, canEdit);
+    offerAddr(p, canEdit && !edit);
     modal.classList.add("on");
+    if (edit && canEdit) showEdit(true);
   }
 
   /** 사진(파일이나 올려 둔 그림 주소)에 적힌 주소를 읽어 주소칸에 넣습니다. 이름·특징 칸은 비어 있을 때만 채웁니다 */
@@ -2743,6 +2810,16 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     }
     const w = await get("https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&extratags=1&namedetails=1&accept-language=ko&countrycodes=jp&q=" + encodeURIComponent(ja || bare));
     return (w && w[0]) || null;
+  }
+  /** 사진에 적힌 주소 한 줄 — 국내 주소는 카카오가 아는 정식 주소로 (없으면 빈 글자) */
+  async function shotAddr(file) {
+    const { addressesInPhoto } = await import("./photo-addr.js?v=1");
+    const list = await addressesInPhoto(file);
+    for (const a of list) {
+      const k = koAddr(a) && (await kakaoAddr(koAddr(a)))[0];
+      if (k) return k.display_name;
+    }
+    return (list[0] || "").slice(0, 160);
   }
   /** 장소 고치기에서 쓰는 주소 찾기 — 해외 장소는 국내에서 찾지 않습니다 */
   async function spotOf(addr, p) {
@@ -3159,6 +3236,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       const it = items.find(x => x.kind === "file" && /^image\//.test(x.type));
       if (!it) return;
       const f = it.getAsFile();
+      if (f && editWin) { e.preventDefault(); editWin.photo(f); return; }      // 고치는 창이 열려 있으면 그 장소의 사진입니다
       if (f && setFile(f)) {
         e.preventDefault();
         zone.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -3210,9 +3288,6 @@ export async function initMap(mountId = "mapapp", opt = {}) {
   // ── 장소 추가 (주소 → 위치 찾기) ──
   const msg = document.getElementById("apMsg");
   const el = (id) => document.getElementById(id);
-  const addrHint = el("apAddr").placeholder;
-  let loaded = formNow0();
-  function formNow0() { return JSON.stringify(["", "", "", "", 0, ""]); }
   function clearForm() {
     shotTurn++; shotJob = null; shotPut = {};            // 읽던 사진이 있으면 그만둡니다
     picked = null;
@@ -3222,25 +3297,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     el("apImgMsg").innerHTML =
       "여기에 <b>붙여넣기(Ctrl+V)</b> 하거나, 사진을 <b>끌어다 놓으세요</b>. 눌러서 고르셔도 됩니다.";
     el("apSug").classList.remove("on");
-    loaded = formNow();
     if (hubOff) hubOff();
-  }
-  /* 칸에 불러온 그대로인지 봅니다 — 적던 것이 있으면 덮어쓰지 않으려고 */
-  const formNow = () => JSON.stringify([...["apName", "apAddr", "apNote", "apMemo"].map((id) => el(id).value.trim()),
-    el("apImg").files.length, editing ? regGrp + "|" + regCat : ""]);
-  const dirty = () => !!picked || formNow() !== loaded;
-
-  /* ── 지도에서 누른 장소를 아래 칸에 불러오기 ── (고칠 수 있는 사람에게만)
-     어플 화면에서는 칸이 지도를 가리므로 저절로 열지 않고 「내용 고치기」 단추로 엽니다. */
-  function fillForm(p) {
-    if (mute || opt.app || !canAdd || pinMode || moving || !(p.pin ? isAdmin : mayEdit(p))) return;
-    if (editing && (p.pin ? editing.p.pin === p.pin : editing.p.id === p.id)) return;     // 이미 그 장소입니다
-    if (!dirty()) { startEdit(p, true); return; }
-    msg.textContent = "적던 내용이 있어 그대로 두었습니다. ";
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "apagain"; b.textContent = `지우고 「${p.name}」 불러오기`;
-    b.addEventListener("click", () => startEdit(p, true));
-    msg.appendChild(b);
   }
   /** 지도 파일 속 장소를 표의 한 줄처럼 — 저장하면 그때 표에 옮겨 적고 원본은 감춥니다 */
   function pinRow(L2, n) {
@@ -3255,87 +3312,22 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     return (k && ((k.road_address && k.road_address.address_name) || (k.address && k.address.address_name))) ||
       (quick ? `위도 ${p.lat.toFixed(5)}, 경도 ${p.lng.toFixed(5)}` : addrOf(p.lat, p.lng));
   }
-  /** 다시 그린 뒤 — 다른 창에서 고쳤거나 자리를 옮겼으면 칸의 내용도 맞춥니다 */
-  function syncForm() {
-    /* 불러와 둔 지도 장소가 그새 표로 옮겨졌으면 그 줄로 갈아 끼웁니다 (두 번 적히지 않게) */
-    const out = editing && editing.p.pin && outRows[editing.p.pin];
-    if (out) {
-      if (isSign(out)) { endEdit(); return; }
-      const row = homeRow({ ...out });
-      if (!dirty()) { startEdit(row, true); return; }
-      editing.p = row;
-    }
-    const now = editing && editing.p.id && places.find((x) => x.id === editing.p.id);
-    if (!now || now === editing.p) return;
-    if (dirty()) { editing.p.lat = now.lat; editing.p.lng = now.lng; } else startEdit(now, true);
-  }
-
-  /* ── 올린 장소 고치기 ──
-     목록의 ✎ 나, 올린 직후 뜨는 「고치기」 를 누르면 이 칸에 그대로 불러옵니다.
-     「수정 저장」 을 누르면 새로 올리지 않고 그 장소를 덮어씁니다. */
-  function startEdit(p, quiet) {
-    clearForm();
-    regGrp = GRP_LEG[p.grp] ? p.grp : regGrp;
-    regCat = p.pin ? (regOk(p.to) ? p.to : null) : p.embed ? (regGrp === GRP ? EM_MARK + p.embed : null) : p.category === NONE ? null : p.category;
-    editing = { p, grp: regGrp, cat: regCat };
-    tabHtml();
-    el("apName").value = p.name || "";
-    el("apAddr").value = p.address || "";
-    el("apNote").value = p.note || "";
-    el("apMemo").value = p.memory || "";
-    if (p.image_url) {
-      el("apPrev").src = p.image_url;
-      el("apPrev").style.display = "";
-      el("apImgMsg").innerHTML = "지금 사진입니다. <b>다시 붙여넣으면 바뀝니다.</b>";
-    }
-    el("addplace").classList.add("editing");
-    el("apTtl").textContent = `✎ 「${p.name}」 고치는 중`;
-    el("apGo").textContent = "수정 저장";
-    el("apCancel").hidden = false;
-    el("apCancel").textContent = quiet ? "✕ 비우고 새 장소 쓰기" : "취소";
-    msg.textContent = "고친 뒤 ［수정 저장］ 을 눌러주세요. 주소를 바꾸면 위치도 함께 옮겨집니다.";
-    loaded = formNow();
-    if (p.pin && !p.address) {                         // 지도 파일에는 주소가 없어 자리로 찾아 채웁니다
-      el("apAddr").placeholder = "주소를 찾는 중…";
-      const mine = editing;
-      pinAddr(p).then((a) => {
-        el("apAddr").placeholder = addrHint;
-        if (editing !== mine || el("apAddr").value.trim()) return;
-        const clean = !dirty();
-        p.address = a; el("apAddr").value = a;
-        if (clean) loaded = formNow(); else { const o = JSON.parse(loaded); o[1] = a; loaded = JSON.stringify(o); }
-      });
-    }
-    /* 주소에 번지가 없고 사진이 있으면, 사진에 적힌 주소를 읽어 둡니다 */
-    if (!quiet && p.image_url && !/\d/.test(p.address || "") && !p.pin) photoAddr(p.image_url, "apAddr", "apMsg");
-    if (!quiet) el("addplace").scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-  function endEdit() {
-    editing = null;
-    clearForm();
-    regGrp = GROUPS[GRP] && GRP_LEG[GRP] && !MULTI ? GRP : regGrp;
-    if (!regOk(regCat)) regCat = legOf(regGrp)[0];
-    tabHtml();
-    el("addplace").classList.remove("editing");
-    el("apTtl").textContent = "＋ 이 분류에 장소 추가";
-    el("apGo").textContent = "지도에 올리기";
-    el("apCancel").hidden = true;
-  }
-  el("apCancel").addEventListener("click", () => { endEdit(); msg.textContent = "칸을 비웠습니다. 저장된 내용은 그대로입니다."; });
-
   /** 저장이 끝난 뒤 — 바로 다시 고칠 수 있는 단추를 곁에 둡니다 */
   function doneMsg(text, row) {
     msg.textContent = text + " ";
     if (!row) return;
     const b = document.createElement("button");
     b.type = "button"; b.className = "apagain"; b.textContent = `✎ 「${row.name}」 고치기`;
-    b.addEventListener("click", () => startEdit(homeRow({ ...row })));
+    b.addEventListener("click", () => {
+      const n = places.findIndex((x) => x.id === row.id);
+      open(n >= 0 ? n : homeRow({ ...row }), true);
+    });
     msg.appendChild(b);
   }
 
   /** 사진 올리기 — { image_url, storage_path } 또는 { error } */
-  async function putPhoto(file) {
-    msg.textContent = "사진을 올리는 중…";
+  async function putPhoto(file, box = msg) {
+    box.textContent = "사진을 올리는 중…";
     /* 긴 변 1600px 로 줄여 올립니다 — 줄여서 작아질 때만 (imgshrink.js) */
     let body = file;
     try { body = (await shrinkImage(file)) || file; } catch (e) { body = file; }
@@ -3365,16 +3357,8 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const note = el("apNote").value.trim(), memo = el("apMemo").value.trim();
     const file = el("apImg").files[0] || null;
     if (!name) { msg.textContent = file && addr ? "사진에서 가게 이름을 읽지 못했습니다. 이름만 적고 다시 눌러주세요." : "장소 이름을 적어주세요."; return; }
-    if (!addr) { msg.textContent = editing && editing.p.pin && !editing.p.address ? "주소를 찾는 중입니다. 잠시 뒤 다시 눌러주세요." : "주소를 적어주세요."; return; }
-    const ed = editing, old = ed && ed.p, pin1 = old && old.pin;
-    const moved = ed && (regGrp !== ed.grp || regCat !== ed.cat);
-    if (old && !file && !picked && !moved && name === (old.name || "") && addr === (old.address || "") &&
-        note === (old.note || "") && memo === (old.memory || "")) {
-      msg.textContent = "바뀐 내용이 없습니다.";
-      return;
-    }
-    let hit = picked ? { lat: picked.lat, lon: picked.lon }
-      : old && addr === (old.address || "") ? { lat: old.lat, lon: old.lng } : null;   // 주소가 그대로면 자리도 그대로
+    if (!addr) { msg.textContent = "주소를 적어주세요."; return; }
+    let hit = picked ? { lat: picked.lat, lon: picked.lon } : null;
     if (!hit) {
       msg.textContent = "주소로 위치를 찾는 중…";
       hit = await geocode(addr);
@@ -3386,42 +3370,34 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const photo = file ? await putPhoto(file) : null;
     if (photo && photo.error) { msg.textContent = "사진 올리기 실패: " + photo.error.message; return; }
 
-    msg.textContent = old ? "저장하는 중…" : "올리는 중…";
+    msg.textContent = "올리는 중…";
     const row = { name, address: addr, note: note || null, memory: memo || null,
                   lat: parseFloat(hit.lat), lng: parseFloat(hit.lon), ...(photo || {}) };
-    /* 지도 파일 속 장소는 처음 고칠 때 표에 옮겨 적습니다 — 레이어를 안 바꿨으면 제자리 그대로 */
-    const r = old && !pin1
-      ? await sb.from("map_places").update({ ...row, ...(moved ? layerCols() : {}) }).eq("id", old.id).select("*")
-      : await sb.from("map_places").insert({
-          image_url: null, storage_path: null, ...row,
-          ...(pin1 && !moved ? { grp: old.grp, category: firstOf(old.grp), org: old.home } : layerCols()),
-          ...(pin1 ? { post_id: pin1 } : {}),
-          owner_name: (me && me.is_admin) ? "" : ((me && me.name) || ""),
-          owner_admin: !!(me && me.is_admin),
-          created_by: user.id,
-        }).select("*");
+    const r = await sb.from("map_places").insert({
+      image_url: null, storage_path: null, ...row, ...layerCols(),
+      owner_name: (me && me.is_admin) ? "" : ((me && me.name) || ""),
+      owner_admin: !!(me && me.is_admin),
+      created_by: user.id,
+    }).select("*");
     const saved = (r.data || [])[0];
-    /* 고칠 권한이 없으면 오류 없이 0줄로 돌아옵니다 */
-    if (r.error || (old && !saved)) {
+    if (r.error) {
       if (photo) await sb.storage.from("map").remove([photo.storage_path]);
-      const m = r.error ? r.error.message || "" : "policy";
+      const m = r.error.message || "";
       msg.textContent =
         /schema cache|does not exist/i.test(m)
           ? "지도 기능이 아직 켜지지 않았습니다 — auth/map_setup.sql 을 한 번 실행해주세요."
         : /row-level security|policy/i.test(m)
-          ? (old ? "고칠 권한이 없습니다. 본인이 올린 장소만 고칠 수 있습니다."
-                 : "승인된 회원만 올릴 수 있습니다. 운영진 승인 후 다시 시도해주세요.")
-        : (old ? "저장하지 못했습니다: " : "올리기 실패: ") + m;
+          ? "승인된 회원만 올릴 수 있습니다. 운영진 승인 후 다시 시도해주세요."
+        : "올리기 실패: " + m;
       return;
     }
-    if (old && photo && old.storage_path) await sb.storage.from("map").remove([old.storage_path]);   // 바뀐 옛 사진
-    if ((!old || moved) && regCat && regGrp === GRP && !isOn(regCat)) { setOn(regCat, true); lsWrite(LS_FOOD, [...foodOn]); }   // 꺼둔 분류에 올렸으면 켜서 보여준다
-    if (old) endEdit(); else clearForm();
-    doneMsg(old ? `「${name}」 을 고쳐 저장했습니다.` : `「${name}」 을 지도에 올렸습니다.`, saved);
+    if (regCat && regGrp === GRP && !isOn(regCat)) { setOn(regCat, true); lsWrite(LS_FOOD, [...foodOn]); }   // 꺼둔 분류에 올렸으면 켜서 보여준다
+    clearForm();
+    doneMsg(`「${name}」 을 지도에 올렸습니다.`, saved);
     draw();
   }
   el("apGo").addEventListener("click", async () => {
-    const lock = [el("apGo"), el("apCancel")];
+    const lock = [el("apGo")];
     lock.forEach((b) => { b.disabled = true; });
     try { await savePlace(); }
     catch (e) { msg.textContent = "저장하지 못했습니다: " + (e && e.message ? e.message : e); }
@@ -3469,7 +3445,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
         const m = await hereNow();
         const addr = await pinAddr(m);
         /* 새 장소를 쓰는 중이고 주소칸이 비었으면 그 자리를 채워, 이곳을 바로 올릴 수도 있게 합니다 */
-        if (!editing && !el("apAddr").value.trim()) { el("apAddr").value = addr; picked = { lat: m.lat, lon: m.lng }; }
+        if (!el("apAddr").value.trim()) { el("apAddr").value = addr; picked = { lat: m.lat, lon: m.lng }; }
         if (!last) map.setView([m.lat, m.lng], Math.max(map.getZoom(), 15));
         setHub({ name: "내 위치", addr, lat: m.lat, lng: m.lng, me: true });
       } catch (e) { tell(e.message); }
@@ -3483,7 +3459,6 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       if (hub && !(toKeep && hub.spot && el("apAddr").value.trim())) return hub;
       const addr = el("apAddr").value.trim(), name = el("apName").value.trim();
       if (picked) return { name: addr || name || "찍은 자리", addr, lat: +picked.lat, lng: +picked.lon };
-      if (editing && addr === (editing.p.address || "") && editing.p.lat) return { name: editing.p.name, addr, lat: editing.p.lat, lng: editing.p.lng, self: editing.p };
       if (!addr && !name) return null;
       const h = await geocode(addr || name);
       return h && { name: addr || name, addr: addr || h.display_name || "", lat: +h.lat, lng: +h.lon };
@@ -3598,18 +3573,15 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const mkAt = (x) => { const m = x.L2 && foodMade[x.L2.key]; return m && map.hasLayer(m.g) && m.g.hasLayer(m.marks[x.n]) ? m.marks[x.n] : null; };
     function go(x) {
       map.setView([x.lat, x.lng], Math.max(map.getZoom(), 16));
-      mute = true;                                       // 기준으로 적어 둔 주소가 바뀌지 않게 합니다
-      try {
-        const i = rowAt(x), mk = mkAt(x);
-        if (i >= 0) { map.closePopup(); open(i); }
-        else if (mk) { close(); mk.openPopup(); }
-        else {
-          close();
-          L.popup({ offset: [0, -6] }).setLatLng([x.lat, x.lng]).setContent('<div class="fpop"><b>' + esc(x.name) + '</b><span class="fpcat">' + esc(x.label) + "</span>" +
-            (x.addr ? '<span class="fpaddr">' + esc(x.addr) + "</span>" : "") + (x.note ? "<p>" + esc(x.note) + "</p>" : "") +
-            '<a href="https://map.naver.com/p/search/' + encodeURIComponent(x.name) + '" target="_blank" rel="noopener">네이버 지도에서 보기 →</a></div>').openOn(map);
-        }
-      } finally { mute = false; }
+      const i = rowAt(x), mk = mkAt(x);
+      if (i >= 0) { map.closePopup(); open(i); }
+      else if (mk) { close(); mk.openPopup(); }
+      else {
+        close();
+        L.popup({ offset: [0, -6] }).setLatLng([x.lat, x.lng]).setContent('<div class="fpop"><b>' + esc(x.name) + '</b><span class="fpcat">' + esc(x.label) + "</span>" +
+          (x.addr ? '<span class="fpaddr">' + esc(x.addr) + "</span>" : "") + (x.note ? "<p>" + esc(x.note) + "</p>" : "") +
+          '<a href="https://map.naver.com/p/search/' + encodeURIComponent(x.name) + '" target="_blank" rel="noopener">네이버 지도에서 보기 →</a></div>').openOn(map);
+      }
     }
     const up = () => { if (!opt.app) document.querySelector(".mapbox").scrollIntoView({ behavior: "smooth", block: "center" }); };
     box.addEventListener("click", (e) => {
