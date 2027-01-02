@@ -337,6 +337,12 @@
   font-size:13px;color:#8b8474;}
 .pwho b{color:var(--map-accent,#4a3c14);font-weight:600;}
 
+/* 넓은 화면에서는 머리글에 ✕ 단추가 가리지 않게 그 아래에 놓습니다 */
+@media (min-width:861px){
+  .pmodal{padding-top:86px;}
+  .pbox{max-height:100%;}
+}
+
 /* 좁은 화면에서는 아래에서 올라오는 창으로 */
 @media (max-width:860px){
   .pmodal{top:auto;left:0;width:auto;padding:0;align-items:flex-end;}
