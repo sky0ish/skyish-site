@@ -728,7 +728,9 @@
 .medot { width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: #2b7de9; box-shadow: 0 0 0 1px rgba(43,125,233,.5), 0 2px 6px rgba(0,0,0,.35); }
 
 /* 지도 파일 속 장소 하나 지우기 */
-.fpop .fpdel { display: block; margin-top: 8px; padding: 6px 12px; border: 1px solid #e0b9b3; border-radius: 7px; background: #fff; color: #b3453b; font: inherit; font-size: 12px; cursor: pointer; }
+.fpop .fpfix { margin: 8px 0 0 6px; padding: 6px 12px; border: 1px solid #4f9d92; border-radius: 7px; background: #fff; color: #2f7d6f; font: inherit; font-size: 12px; cursor: pointer; }
+.fpop .fpfix:hover { background: #e4f3f0; }
+.fpop .fpdel { display: inline-block; margin-top: 8px; padding: 6px 12px; border: 1px solid #e0b9b3; border-radius: 7px; background: #fff; color: #b3453b; font: inherit; font-size: 12px; cursor: pointer; }
 .fpop .fpdel:hover { background: #f6dedb; }
 
 /* 등록 칸 — 고른 레이어의 하위 레이어를 바로 아랫줄에 폅니다 */
@@ -752,3 +754,8 @@
 .lyjoin { max-height: 92vh; overflow-y: auto; }
 
 .layers .lynone { flex: none; margin: 0 0 6px; border-color: #4f9d92; color: #2f7d6f; font-weight: 600; }
+
+/* 지도가 위에 고정된 메뉴를 덮지 않게 */
+.mapbox { isolation: isolate; }
+.fpop a { display: block; }
+.fpop .fpcat { display: block; }

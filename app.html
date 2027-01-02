@@ -42,16 +42,19 @@
   .app__gcal:active { transform: scale(.92); }
   .app__today { margin: 0 0 14px; font-size: .86rem; color: var(--mauve, #8d8578); }
 
-  /* 큰 단추 둘 — 가장 잦은 일부터 */
-  .app__write { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0 0 12px; }
-  .app__write a { display: block; padding: 10px 6px 9px; border-radius: 13px;
+  /* 큰 단추 여섯 — 가장 잦은 일부터 */
+  .app__write { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  .app__write a { display: block; padding: 10px 2px 9px; border-radius: 13px;
     text-align: center; font-weight: 700; font-size: .9rem; color: #fff; white-space: nowrap;
     box-shadow: 0 4px 14px rgba(28, 26, 25, .12); }
-  .app__write a small { display: block; margin-top: 1px; font-size: .62rem;
+  .app__write a small { display: block; margin-top: 1px; font-size: .58rem; letter-spacing: -.04em;
     font-weight: 400; opacity: .85; }
   .app__write .w-diary { background: #c98a3f; }
   .app__write .w-sched { background: #4f9d92; }
   .app__write .w-todo  { background: #5f5850; }
+  .app__write .w-addr  { background: #4a6b8a; }
+  .app__write .w-food  { background: #b94f28; }
+  .app__write .w-buy   { background: #7a5c86; }
 
   /* 달력 — 앱에서는 어두운 유리판을 벗기고 바탕에 바로 얹습니다.
      (첫 화면용 「좁은 화면에서는 감춘다 · 폭 46vw」 규칙만 이겨 냅니다) */
@@ -176,6 +179,9 @@
     <a class="w-todo" id="goTodo" href="contact.html?p=todo">✅ What to do<small>오늘 해야 할 일</small></a>
     <a class="w-sched" id="goSched" href="blog.html?cat=schedule">📅 일정 쓰기<small>Schedule 새 글</small></a>
     <a class="w-diary" id="goDiary" href="blog.html?cat=diary">✎ 오늘 일기<small>제목에 오늘 날짜가 저절로</small></a>
+    <a class="w-addr" href="contact.html?p=addr">📇 주소록<small>연락처 찾기</small></a>
+    <a class="w-food" href="foodmap/?from=myway">🍽️ 맛집지도<small>내 위치 · 카카오맵</small></a>
+    <a class="w-buy" href="contact.html?p=buy">🛒 To Buy<small>살 것 목록</small></a>
   </div>
 
   <!-- 관리자로 들어와 있으면 이번 달 달력이 폅니다.
