@@ -578,3 +578,10 @@
 .lytrash span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lytrash button { flex: none; padding: 2px 6px; border: 1px solid #cfc6b0; border-radius: 5px; background: #fff;
   color: #2f7d6f; font-family: inherit; font-size: 10px; cursor: pointer; }
+
+/* 레이어 끌어 옮기기 — 위·아래 줄은 그 자리에, 상자는 하위 레이어로 */
+.layers .ly[draggable="true"] { cursor: grab; }
+.layers .ly.dragging { opacity: .4; }
+.layers .ly.ins-top { box-shadow: 0 -2px 0 0 #2f7d6f; }
+.layers .ly.ins-bot { box-shadow: 0 2px 0 0 #2f7d6f; }
+.layers .ly.ins-in { background: #d9efeb; outline: 2px dashed #2f7d6f; }

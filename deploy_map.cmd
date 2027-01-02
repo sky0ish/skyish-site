@@ -6,7 +6,7 @@ if exist ".git\index.lock" goto busy
 git config gc.auto 0
 git add map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
 git diff --cached --quiet -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
-if errorlevel 1 git commit -m "MAP: admin can delete, restore and add any layer" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
+if errorlevel 1 git commit -m "MAP: drag layers to reorder or nest, delete any layer, self-refresh" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
 echo.
 echo ---- pull ----
 git pull --rebase --autostash origin main
