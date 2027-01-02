@@ -589,3 +589,23 @@
 /* 상호 검색 결과 — 업종 */
 .apsitem b em { margin-left: 6px; font-style: normal; font-weight: 400; font-size: .86em; color: #8b8474; }
 .apsmsg a { color: #2f7d6f; }
+
+/* 올린 장소 고치기 */
+.pledit { flex: none; border: 0; background: transparent; cursor: pointer; color: #a89f8b; font-size: 12px; padding: 2px 4px; border-radius: 4px; }
+.pledit:hover { background: #e4f3f0; color: #2f7d6f; }
+.addplace.editing { border-color: #4f9d92; box-shadow: 0 0 0 2px rgba(79,157,146,.18); }
+.addplace.editing .apttl { color: #2f7d6f; }
+#apCancel[hidden] { display: none; }
+.apagain { margin-left: 4px; padding: 4px 10px; border: 1px solid #4f9d92; border-radius: 6px; background: #fff;
+  color: #2f7d6f; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.apagain:hover { background: #e4f3f0; }
+
+/* 하위 레이어 접기 / 펼치기 */
+.layers .ly .lyfold { flex: none; width: 13px; margin: 0 -3px 0 -2px; padding: 0; border: 0; background: none;
+  color: #6b6455; font-size: 10px; line-height: 1; cursor: pointer; }
+.layers .ly .lyfold:hover { color: #2f7d6f; }
+#cmap.far .foodmark b { display: none; }
+@media (min-width: 1101px) {
+  .mapside { width: 410px; }
+  .layers { width: 202px; }
+}
