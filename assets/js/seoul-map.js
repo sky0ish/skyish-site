@@ -1174,12 +1174,19 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     : isEmbed(id) ? !!embedBy(id)
     : MULTI ? Object.keys(GRP_LEG).some((g) => legOf(g).indexOf(id) >= 0)
     : inBoard(id) && !HID.has(hidId(GRP, id)));
-  /* 하위 레이어 접기 — 지도 파일 묶음은 처음에 접혀 있고, 나머지는 펼쳐 둡니다 */
-  const LS_FOLD = "skyish-map-fold";
+  /* 하위 레이어 접기 — 지도 파일 묶음은 꺼져 있으면 접어 두고, 그 묶음이나 안의 레이어를 켜면 폅니다 */
+  const LS_FOLD = "skyish-map-fold2";
   const fold = lsRead(LS_FOLD, {});
   const isPack = (id) => isEmbed(id) && foodAll.some((L2) => L2.parent && EM_MARK + L2.parent === id);
-  const isShut = (id) => (id in fold ? fold[id] : isPack(id));
+  const isShut = (id) => (id in fold ? fold[id] : isPack(id) && !branch(id).some(([x]) => alive(x) && isOn(x)));
   function setFold(id, shut) { fold[id] = shut; lsWrite(LS_FOLD, fold); }
+  /** 켠 레이어는 딸린 것까지 펼쳐 보여 줍니다 */
+  function unfold(id) {
+    const shut = branch(id).map(([x]) => x).filter((x) => alive(x) && fold[x]);
+    shut.forEach((x) => { delete fold[x]; });
+    if (shut.length) lsWrite(LS_FOLD, fold);
+    drawBoxes();
+  }
   /** 그 판에 보일 줄들 — 지운 어미 밑의 아이는 한 칸 올려 보여 줍니다 */
   function rowsOf(sec) {
     const up = [], out = [];
@@ -1277,7 +1284,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       const f = row.querySelector(".lyfold");
       if (f && f.tagName === "BUTTON") f.addEventListener("click", (e) => {
         e.preventDefault(); e.stopPropagation();
-        setFold(id, !isShut(id));
+        setFold(id, f.getAttribute("aria-expanded") === "true");
         drawBoxes();
       });
       const r = row.querySelector(".lyren");
@@ -1301,6 +1308,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     if (id === "food") ids.push(...branch("cafe").map(([x]) => x));   // 맛집은 카페 나무도 제 아래로 칩니다
     hush = true; ids.filter(alive).forEach((x) => setOn(x, on)); hush = false; syncPins();
     lsWrite(LS_FOOD, [...foodOn]);
+    if (on && branch(id).length > 1) unfold(id);
     await draw();
     if (on && isEmbed(id)) flyTo(ids.filter((x) => isEmbed(x) && alive(x)).map(embedBy));
   }
@@ -1314,6 +1322,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     [...foodOn].forEach((k) => { if (!ids.has(EM_MARK + k)) foodOn.delete(k); });
     syncPins();
     lsWrite(LS_FOOD, [...foodOn]);
+    if (branch(id).length > 1) unfold(id);
     map.closePopup();
     await draw();
     const body = document.querySelector("#plist .plbody");
@@ -2309,9 +2318,9 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     starHtml(false, isAdmin, `data-k="${esc(L2.key)}" data-n="${n}"`) +
     (isAdmin ? `<button type="button" class="pldel pinx" data-k="${esc(L2.key)}" data-n="${n}" title="이 장소 지우기" aria-label="${esc(p.n)} 지우기">✕</button>` : "") +
     `</div></div>`).join("");
-  function embedHtml(L2, lv) {
+  function embedHtml(L2, lv, d) {
     const dot = `<span class="lydot"><i style="background:${esc(L2.color)}"></i></span>`;
-    return `<div class="plcat plembed ${lv}" data-k="${esc(L2.key)}">${dot.replace('"lydot"', `"lydot${shOf(EM_MARK + L2.key)}"`)}${esc(fullName(L2))}<em>${countOf(L2)}</em></div>` +
+    return `<div class="plcat plembed ${lv}" data-k="${esc(L2.key)}" style="--d:${d}">${dot.replace('"lydot"', `"lydot${shOf(EM_MARK + L2.key)}"`)}${esc(L2.name)}<em>${countOf(L2)}</em></div>` +
       places.map((p, i) => (p.embed === L2.key ? rowHtml(p, i, dot) : "")).join("") +
       pinHtml(pinsOf(EM_MARK + L2.key), dot);
   }
@@ -2347,12 +2356,14 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     const tree = rowsOf("u").concat(rowsOf("f"));
     const order = tree.map((n) => n.id);
     /* 머리줄의 표시도 오른쪽 판과 같은 수준 모양(★ ● ◆ ○)으로 맞춥니다 */
-    const lvOf = (id) => "lv" + Math.min((tree.find((n) => n.id === id) || { d: 0 }).d, 3);
+    const dOf = (id) => (tree.find((n) => n.id === id) || { d: 0 }).d;
+    const lvOf = (id) => "lv" + Math.min(dOf(id), 3);
+    const part = new Map();                              // 레이어 → { h: 머리줄과 장소, n: 곳 수 }
     CATS.forEach(([k]) => { if (order.indexOf(k) < 0) order.push(k); });
     order.push(NONE);
     for (const k of order) {
       if (isEmbed(k)) {
-        if ((foodOn.has(embedBy(k).key) || favAll) && (countOf(embedBy(k)) || !(isPack(k) || favOnly))) html += embedHtml(embedBy(k), lvOf(k));
+        if ((foodOn.has(embedBy(k).key) || favAll) && (countOf(embedBy(k)) || !(isPack(k) || favOnly))) part.set(k, { h: embedHtml(embedBy(k), lvOf(k), dOf(k)), n: countOf(embedBy(k)) });
         continue;
       }
       const v = esc(CAT_NAME[k] || k);
@@ -2360,12 +2371,24 @@ export async function initMap(mountId = "mapapp", opt = {}) {
                          .filter(x => !x.p.builtin && !x.p.embed && x.p.category === k);
       const pins = catPins[k] || [];
       if (!rows.length && !pins.length) continue;
-      html += `<div class="plcat c-${k} ${lvOf(k)}" data-c="${k}">
+      let h = `<div class="plcat c-${k} ${lvOf(k)}" data-c="${k}" style="--d:${dOf(k)}">
         <span class="lydot ${(CAT_INFO[k] || {}).shape || "dot"} c-${k}${shOf(k)}"><i></i></span>
         ${v}<em>${rows.length + pins.length}</em></div>`;
       const dot = `<span class="lydot ${(CAT_INFO[k] || {}).shape || "dot"} c-${k}"><i></i></span>`;
-      html += rows.map(({ p, i }) => rowHtml(p, i, dot)).join("") + pinHtml(pins, dot);
+      h += rows.map(({ p, i }) => rowHtml(p, i, dot)).join("") + pinHtml(pins, dot);
+      part.set(k, { h, n: rows.length + pins.length });
     }
+    /* 제 장소는 없어도 아래 레이어가 켜져 있으면 어미 줄을 세워, 파일 › 그 안의 레이어 순서로 보이게 합니다 */
+    const mumHtml = (k, d, n) => `<div class="plcat plmum ${isEmbed(k) ? "plembed" : "c-" + k} ${lvOf(k)}" ${isEmbed(k) ? `data-k="${esc(k.slice(EM_MARK.length))}"` : `data-c="${k}"`} style="--d:${d}">` +
+      (isEmbed(k) ? `<span class="lydot${shOf(k)}"><i style="background:${esc(embedBy(k).color)}"></i></span>`
+        : `<span class="lydot ${(CAT_INFO[k] || {}).shape || "dot"} c-${k}${shOf(k)}"><i></i></span>`) + `${esc(nameOf(k))}<em>${n}</em></div>`;
+    tree.forEach(({ id, d }, i) => {
+      if (part.has(id)) { html += part.get(id).h; return; }
+      let n = 0, any = false;
+      for (let j = i + 1; j < tree.length && tree[j].d > d; j++) if (part.has(tree[j].id)) { any = true; n += part.get(tree[j].id).n; }
+      if (any && id !== "rail") html += mumHtml(id, d, n);
+    });
+    part.forEach((x, k) => { if (!tree.some((t) => t.id === k)) html += x.h; });
     box.innerHTML = html + '</div><button type="button" class="plmore" id="plMore">▼ 길게 보기</button>';
     box.querySelector(".plbody").scrollTop = keep;
     box.querySelectorAll(".plfood").forEach((b) => b.addEventListener("click", () => {
