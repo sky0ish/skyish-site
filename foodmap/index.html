@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="맛집지도">
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701022200">
+<link rel="stylesheet" href="assets/css/seoul-map.css?v=202701022330">
 <style>
   :root { --top: 50px; --bot: 56px; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
     --ink: #2f2a1d; --line: #e6dfcb; --teal: #4f9d92; --hot: #c8552b; }
@@ -60,6 +60,11 @@
   body[data-sheet="layers"] #mapapp .layers { display: flex; flex-direction: column; flex-wrap: nowrap; }
   body[data-sheet="list"] #mapapp .plist { display: flex; }
   body[data-sheet="add"] #mapapp .addplace.on { display: block; max-height: 74vh; }
+  /* 주변 — 같은 판에서 주소칸과 찾기 단추, 결과만 보입니다 */
+  body[data-sheet="near"] #mapapp .addplace.on { display: block; max-height: 74vh; }
+  body[data-sheet="near"] .addplace > :not(.aprow, .nearrow, .nearbox), body[data-sheet="near"] .aprow > :not(#apAddr) { display: none !important; }
+  body[data-sheet="near"] .nearbox ol { max-height: none; }
+  body[data-sheet="add"] .nearrow, body[data-sheet="add"] .nearbox { display: none; }
 
   /* 손가락으로 누르기 좋은 크기로 */
   #mapapp .lyboxes { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; flex: none; }
@@ -74,7 +79,7 @@
   #mapapp .plist .plname, #mapapp .plist .plfood { padding: 10px 2px; }
   #mapapp .plist .plname, #mapapp .plist .plfood b { font-size: 14.5px; }
   #mapapp .plist .plfood small { font-size: 12px; }
-  #mapapp .plist .pledit, #mapapp .plist .pldel { min-width: 34px; height: 36px; font-size: 15px; }
+  #mapapp .plist .plstar, #mapapp .plist .pledit, #mapapp .plist .pldel { min-width: 34px; height: 36px; font-size: 15px; }
   #mapapp .addplace input, #mapapp .addplace textarea { font-size: 16px; }   /* 16px 보다 작으면 아이폰이 화면을 확대합니다 */
   .pmodal { bottom: calc(var(--bot) + var(--sb)); }
   .movebar { bottom: calc(var(--bot) + var(--sb) + 12px); }
@@ -110,13 +115,14 @@
 <nav class="fb" id="bar" aria-label="지도 도구">
   <button type="button" data-s="" aria-pressed="true"><i>🗺️</i>지도</button>
   <button type="button" data-s="layers" aria-pressed="false"><i>☰</i>레이어</button>
+  <button type="button" data-s="near" aria-pressed="false" id="bNear" hidden><i>🧭</i>주변</button>
   <button type="button" data-s="list" aria-pressed="false"><i>📋</i>목록</button>
   <button type="button" data-s="add" aria-pressed="false" id="bAdd" hidden><i>＋</i>장소 추가</button>
 </nav>
 
 <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
 <script type="module">
-  import { initMap } from "./assets/js/seoul-map.js?v=202701022200";
+  import { initMap } from "./assets/js/seoul-map.js?v=202701022330";
   import { currentUser } from "./auth/auth.js";
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
@@ -146,9 +152,10 @@
   function wire() {
     document.title = "맛집지도";
     const add = $("addplace"), pin = $("apPin"), box = document.querySelector(".mapbox");
-    $("bAdd").hidden = !add.classList.contains("on");
+    $("bNear").hidden = $("bAdd").hidden = !add.classList.contains("on");
     /* 목록에서 고르면 판을 내려 지도를 보여 줍니다 */
     $("plist").addEventListener("click", (e) => { if (e.target.closest(".plname, .plfood")) sheet(""); });
+    $("nearBox").addEventListener("click", (e) => { if (e.target.closest(".nrgo, .nrmap")) sheet(""); });
     /* 내용 고치기를 누르면 고치는 칸을, 「지도에서 찍기」 를 누르면 지도를 보여 줍니다 */
     let was = add.classList.contains("editing"), wasPin = pin.classList.contains("on");
     new MutationObserver(() => {
@@ -186,7 +193,7 @@
   $("instNo").addEventListener("click", () => { $("inst").hidden = true; try { localStorage.setItem("foodmap-inst", "1"); } catch (e) {} });
 
   /* 옛 화면을 들고 있으면 한 번만 새로 엽니다 */
-  const mine = "202701022200";
+  const mine = "202701022330";
   fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
     const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
     if (!v || v === mine || ss.get("fmap-v") === v) return;

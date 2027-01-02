@@ -789,3 +789,55 @@
 .bxredo { margin-top: 8px; padding: 6px 12px; border: 1px solid #cfc6b0; border-radius: 99px; background: #fff; color: #4a453a; font: inherit; font-size: 12.5px; cursor: pointer; }
 .boxpan button:disabled { opacity: .5; cursor: progress; }
 @media (max-width: 600px) { .boxpan { left: 10px; right: 66px; width: auto; transform: none; } .bxgo select { font-size: 16px; } }
+
+/* My Favorite 별 */
+.plstar { flex: none; border: 0; background: transparent; cursor: pointer; color: #b9ae94; font-size: 15px; line-height: 1; padding: 3px 4px; border-radius: 4px; }
+.plstar:hover { background: #fdf1d6; color: #c98a1b; }
+.plstar.on, .plstar.on:disabled { color: #e09a1a; }
+.cmark.isfav b::before { content: "★ "; color: #e09a1a; }
+.cmark.isfav.boxed b::before { color: #ffe08a; }
+.fpop .fpstar { margin: 8px 6px 0 0; padding: 6px 12px; border: 1px solid #e0b95f; border-radius: 7px; background: #fff; color: #8a6410; font: inherit; font-size: 12px; cursor: pointer; }
+.fpop .fpstar:hover { background: #fdf1d6; }
+.fpop .fpfix { margin-left: 0; }
+
+.plrow .plstar { padding: 3px 1px; margin: 0 -3px 0 -2px; }
+.plrow .pledit { padding: 2px 1px; }
+.plrow .pldel { padding: 4px 3px; }
+.fpop .fpdel { margin-right: 6px; }
+
+/* 주변찾기 */
+.nearrow { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin: 2px 0 9px; padding: 9px 12px; border-radius: 10px; background: #f3f8f6; font-size: 13px; color: #2f2a1d; }
+.nrbtns, .nrhub, #nrSpots { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nrhub small { color: #6b6455; }
+.nearrow button { padding: 6px 12px; border: 1px solid #b9d3cc; border-radius: 99px; background: #fff; color: #1f5f55; font: inherit; font-size: 13px; cursor: pointer; }
+.nearrow button:hover { border-color: #4f9d92; background: #e4f3f0; }
+.nearrow .nrbtns button { font-weight: 700; }
+.nearrow .nrbtns button[aria-pressed="true"], .nearrow #nrMe.on { background: #2f7d6f; border-color: #2f7d6f; color: #fff; }
+.nearrow #nrKeep { border-style: dashed; color: #4a453a; }
+.nrspot { display: inline-flex; border: 1px solid #b9d3cc; border-radius: 99px; background: #fff; overflow: hidden; }
+.nearrow .nrspot button { border: 0; border-radius: 0; padding: 6px 2px 6px 12px; background: none; }
+.nearrow .nrspot .nrx { padding: 6px 9px 6px 5px; color: #8b8474; font-size: 11px; }
+.nrspot.on { background: #2f7d6f; border-color: #2f7d6f; }
+.nearrow .nrspot.on button { color: #fff; }
+.nrsay { color: #6b6455; font-size: 12.5px; }
+.nearbox { margin: 0 0 10px; border: 1px solid #b9d3cc; border-radius: 10px; background: #fff; overflow: hidden; }
+.nearbox[hidden] { display: none; }
+.nrhead { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: #e4f3f0; font-size: 13.5px; }
+.nrhead b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nrhead button { border: 0; background: none; color: #1f5f55; font: inherit; font-size: 12.5px; cursor: pointer; padding: 5px 6px; white-space: nowrap; }
+.nrtip { margin: 0; padding: 8px 12px; font-size: 12.5px; color: #6b6455; }
+.nearbox ol { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow-y: auto; }
+.nearbox li + li { border-top: 1px solid #f0eade; }
+.nrgo { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: #2f2a1d; }
+.nrgo:hover { background: #f6faf9; }
+.nrgo > i { flex: none; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: #c8552b; color: #fff; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.nrgo span { flex: 1; min-width: 0; }
+.nrgo b, .nrgo small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nrgo b { font-size: 14px; }
+.nrgo small { margin-top: 1px; font-size: 12px; color: #6b6455; }
+.nrgo > em { flex: none; font-style: normal; font-size: 12.5px; font-weight: 700; color: #b04620; }
+.nrfav { font-style: normal; color: #e09a1a; }
+.nearno { position: absolute; transform: translate(-50%, -100%); margin-top: -7px; display: flex; flex-direction: column-reverse; align-items: center; cursor: pointer; }
+.nearno i { min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border: 2px solid #fff; border-radius: 99px; background: #c8552b; color: #fff; font: 700 11px/1 inherit; font-style: normal; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.nearno b { margin-bottom: 2px; padding: 2px 7px; border-radius: 99px; background: #fff; font-size: 11px; white-space: nowrap; color: #2f2a1d; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.nearhub { position: absolute; transform: translate(-50%, -50%); padding: 4px 8px; border: 2px solid #fff; border-radius: 99px; background: #2f2a1d; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
