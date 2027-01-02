@@ -463,6 +463,8 @@ const SHELL = `
           <select class="lysel" id="lyBase"></select>
         </div>
         <div class="plist" id="plist"></div>
+        <div class="grip gripmap" id="gripMap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="지도와 장소 목록 사이 너비" title="좌우로 끌어 너비 조정 · 두 번 누르면 처음대로"></div>
+        <div class="grip griply" id="gripLy" role="separator" aria-orientation="vertical" tabindex="0" aria-label="장소 목록과 레이어 사이 너비" title="좌우로 끌어 너비 조정 · 두 번 누르면 처음대로"></div>
       </aside>
     </div>
     <div class="maptip">
@@ -3491,6 +3493,47 @@ export async function initMap(mountId = "mapapp", opt = {}) {
     pan.addEventListener("click", (e) => { e.stopPropagation(); if (e.target.closest(".bxno") && !busy) done(); });
     btn.addEventListener("click", () => { if (busy) return; if (veil) done(); else begin(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !busy && (veil || area)) done(); });
+  }
+
+  /* ── 칸 너비 조정 ── 지도 | 장소 목록 | 레이어 사이의 손잡이를 끕니다 (넓은 화면에서만, 이 기기에 기억) */
+  if (!opt.app) {
+    const LS_W = "skyish-map-widths", FIRST = { side: 434, ly: 226 }, MIN = 150, GAP = 20, MAP = 320;
+    const row = document.querySelector(".maprow"), side = document.querySelector(".mapside");
+    let w = { ...FIRST, ...lsRead(LS_W, {}) };
+    const fit = (x) => {
+      const most = Math.max(2 * MIN + GAP, row.clientWidth - MAP);
+      const s = Math.min(most, Math.max(2 * MIN + GAP, x.side));
+      return { side: s, ly: Math.min(s - GAP - MIN, Math.max(MIN, x.ly)) };
+    };
+    const put = (x) => { side.style.setProperty("--side-w", x.side + "px"); side.style.setProperty("--ly-w", x.ly + "px"); };
+    const keep = (x) => { w = fit(x); put(w); lsWrite(LS_W, w); map.invalidateSize({ pan: false }); };
+    const grip = (id, move, first) => {
+      const g = el(id);
+      let from = null, x0 = 0, now = null;
+      g.addEventListener("pointerdown", (e) => {
+        if (e.button) return;
+        e.preventDefault(); g.setPointerCapture(e.pointerId);
+        from = fit(w); x0 = e.clientX; now = null;
+        g.classList.add("on"); document.body.classList.add("gripping");
+      });
+      g.addEventListener("pointermove", (e) => { if (from) { now = fit(move(from, e.clientX - x0)); put(now); } });
+      const end = () => {
+        if (!from) return;
+        from = null; g.classList.remove("on"); document.body.classList.remove("gripping");
+        if (now) keep(now);
+      };
+      g.addEventListener("pointerup", end);
+      g.addEventListener("pointercancel", end);
+      g.addEventListener("dblclick", () => keep(first(w)));
+      g.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowLeft" ? -16 : e.key === "ArrowRight" ? 16 : 0;
+        if (d) { e.preventDefault(); keep(move(fit(w), d)); }
+      });
+    };
+    grip("gripMap", (a, d) => ({ side: Math.max(a.side - d, a.ly + GAP + MIN), ly: a.ly }), (a) => ({ side: a.ly + FIRST.side - FIRST.ly, ly: a.ly }));
+    grip("gripLy", (a, d) => ({ side: a.side, ly: a.ly - d }), (a) => ({ side: a.side, ly: FIRST.ly }));
+    put(fit(w));
+    window.addEventListener("resize", () => put(fit(w)));
   }
 
   window.addEventListener("resize", () => setTimeout(() => map.invalidateSize(), 120));

@@ -859,3 +859,17 @@
 .pbtn.naver:hover { background: #02633c; border-color: #02633c; color: #fff; }
 .pbtn.fav:not(.on) { background: #fff; color: #7d5c12; }
 .pbtn.fav:not(.on):hover { background: #fdf6e6; }
+
+/* 칸 너비 손잡이 */
+.grip { display: none; }
+@media (min-width: 1101px) {
+  .mapside { position: relative; width: var(--side-w, 434px); }
+  .layers { width: var(--ly-w, 226px); }
+  .grip { display: block; position: absolute; top: 10px; bottom: 10px; z-index: 3; width: 12px; cursor: col-resize; touch-action: none; }
+  .gripmap { left: -6px; }
+  .griply { right: calc(9px + var(--ly-w, 226px)); }
+  .grip::after { content: ""; position: absolute; left: 4px; top: 50%; width: 4px; height: 46px; margin-top: -23px; border-radius: 9px; background: #b9ae94; box-shadow: 0 0 0 2px #fff; }
+  .grip:hover::after, .grip:focus-visible::after, .grip.on::after { background: #2f7d6f; height: 76px; margin-top: -38px; }
+  .grip:focus-visible { outline: none; }
+}
+body.gripping { cursor: col-resize; user-select: none; -webkit-user-select: none; }

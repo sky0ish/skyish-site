@@ -17,25 +17,22 @@
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="assets/css/style.css?v=202609112000">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=202609010300">
-  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030030">
+  <link rel="stylesheet" href="assets/css/seoul-map.css?v=202701030100">
   <link rel="stylesheet" href="assets/css/theme-maps.css?v=202610181700">
   <style>
-    /* ── 배너 — 밤하늘 위에 서울 스카이라인 (도쿄 지도와 같은 구성) ── */
+    /* ── 배너 — 도시 야경 사진 위에 서울 스카이라인 (u-tokyo.kr MAP 과 같은 사진) ── */
     .banner {
       position: relative; overflow: hidden; padding-bottom: 0;
       margin-top: 76px;                       /* 고정 헤더 높이만큼 */
       background:
-        radial-gradient(60% 14px at 24% 26%, rgba(255,214,150,.16), transparent 70%),
-        radial-gradient(46% 10px at 58% 20%, rgba(180,210,255,.14), transparent 70%),
-        radial-gradient(40% 9px  at 80% 32%, rgba(255,190,150,.14), transparent 70%),
-        radial-gradient(70% 40% at 62% 100%, rgba(255,176,96,.22), transparent 68%),
-        linear-gradient(180deg, #060b18 0%, #0b1428 26%, #14203c 48%, #1e2c4e 66%, #2b3a5c 80%, #47506e 100%);
+        linear-gradient(rgba(10,16,30,.58), rgba(12,18,32,.70)),
+        url('assets/img/map-night.jpg?v=1') center top/cover #0b1428;
     }
     /* 도시 불빛 번짐 */
     .banner::before {
       content: ""; position: absolute; left: 64%; bottom: 30px;
       width: 260px; height: 120px; transform: translateX(-50%); z-index: 1;
-      background: radial-gradient(ellipse at center, rgba(255,226,170,.30) 0%, rgba(255,180,110,.12) 40%, transparent 72%);
+      background: radial-gradient(ellipse at center, rgba(255,238,198,.85) 0%, rgba(255,182,110,.36) 32%, transparent 70%);
     }
     .banner .binner {
       position: relative; z-index: 3; max-width: 1180px; margin: 0 auto;
@@ -43,7 +40,7 @@
     }
     .banner .en {
       font-family: Georgia, serif; font-style: italic; font-size: 13px; letter-spacing: .14em;
-      color: #ffdcae; display: block; margin-bottom: 3px; text-shadow: 0 1px 10px rgba(0,0,0,.5);
+      color: #e8c876; display: block; margin-bottom: 3px; text-shadow: 0 1px 10px rgba(0,0,0,.5);
     }
     .banner h1 {
       font-family: 'Noto Serif KR', serif; font-size: 27px; font-weight: 600;
@@ -139,11 +136,11 @@
   <script src="assets/vendor/leaflet/leaflet.js?v=202609010300"></script>
   <script src="assets/js/main.js?v=202610051200" defer></script>
   <script type="module">
-    import { initMap } from "./assets/js/seoul-map.js?v=202701030030";
+    import { initMap } from "./assets/js/seoul-map.js?v=202701030100";
     initMap();
 
     /* 브라우저가 옛 화면을 들고 있으면 한 번만 새로 엽니다 — Ctrl+F5 를 안 눌러도 되게 */
-    const mine = "202701030030";
+    const mine = "202701030100";
     fetch(location.href.split("#")[0], { cache: "reload" }).then((r) => r.text()).then((t) => {
       const v = (t.match(/seoul-map\.js\?v=(\d+)/) || [])[1];
       if (!v || v === mine || sessionStorage.getItem("map-v") === v) return;
