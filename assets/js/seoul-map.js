@@ -137,6 +137,59 @@ const lyKey = (grp, name) => "u" + lyHash(grp + "|" + name).toString(36);
 const lsRead = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const lsWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
+/* ── 카카오 장소 검색 ────────────────────────────────────────
+   상호를 적으면 네이버지도처럼 도로명 주소까지 나오게 합니다.
+   열쇠는 assets/js/map-key.js 에 있고, 비어 있거나 막히면 null 을 돌려
+   예전처럼 OpenStreetMap 으로 찾습니다. 처음 찾을 때 한 번만 불러옵니다. */
+let kakaoWait = null;
+function kakaoReady() {
+  return kakaoWait || (kakaoWait = (async () => {
+    try {
+      const { KAKAO_JS_KEY: key } = await import("./map-key.js?v=" + Math.floor(Date.now() / 6e5));
+      if (!key) return null;
+      await new Promise((ok, no) => {
+        const t = document.createElement("script");
+        t.src = "https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey=" + encodeURIComponent(key.trim());
+        t.onload = ok; t.onerror = no;
+        setTimeout(no, 8000);
+        document.head.appendChild(t);
+      });
+      await new Promise((ok, no) => { window.kakao.maps.load(ok); setTimeout(no, 8000); });
+      return window.kakao.maps.services;
+    } catch (e) {
+      console.warn("카카오 장소 검색을 열지 못했습니다 — 키와 등록 도메인(https://skyish.kr)을 확인해주세요.", e);
+      return null;
+    }
+  })());
+}
+/** 카카오에 물어봅니다 — 못 찾거나 답이 없으면 빈 목록 */
+async function kakaoAsk(run) {
+  const S = await kakaoReady();
+  if (!S) return [];
+  return new Promise((ok) => {
+    setTimeout(() => ok([]), 6000);
+    try { run(S, (data, status) => ok(status === S.Status.OK ? data : [])); } catch (e) { ok([]); }
+  });
+}
+/** 상호 · 장소 이름으로 */
+async function kakaoPlaces(q) {
+  const list = await kakaoAsk((S, cb) => new S.Places().keywordSearch(q, cb, { size: 10 }));
+  return list.map((d) => ({
+    lat: d.y, lon: d.x, name: d.place_name,
+    display_name: d.road_address_name || d.address_name,
+    _kakao: true, _kind: String(d.category_name || "").split(">").pop().trim(), _tel: d.phone || "",
+  })).filter((x) => x.display_name);
+}
+/** 주소로 */
+async function kakaoAddr(q) {
+  const list = await kakaoAsk((S, cb) => new S.Geocoder().addressSearch(q, cb));
+  return list.map((d) => ({
+    lat: d.y, lon: d.x, name: (d.road_address && d.road_address.building_name) || d.address_name,
+    display_name: (d.road_address && d.road_address.address_name) || d.address_name,
+    _kakao: true, _kind: "", _tel: "",
+  }));
+}
+
 /** 철도역 자료 — 서울과 그 언저리 440곳 (OpenStreetMap 에서 받아 정리) */
 const RAIL_URL = "assets/data/seoul-rail.json";
 
@@ -1752,6 +1805,8 @@ export async function initMap(mountId = "mapapp") {
     };
     const base = String(raw || "").trim();
     if (!base) return null;
+    const ka = (await kakaoAddr(base))[0] || (await kakaoPlaces(base))[0];
+    if (ka) return ka;
     const tries = [base];
     // 우편번호(06236 / 서울 06236)는 빼고
     const nozip = base.replace(/\b\d{5}\b/g, "").trim();
@@ -1962,7 +2017,11 @@ export async function initMap(mountId = "mapapp") {
       lastQ = q;
       sug.innerHTML = '<div class="apsmsg">주소를 찾는 중…</div>';
       sug.classList.add("on");
-      let list = await photon(q);            // 일부만 쳐도 찾아주는 검색
+      const late = () => q !== lastQ;        // 그새 더 적으셨으면 옛 답은 버립니다
+      let list = await kakaoPlaces(q);       // 국내 상호는 여기서 거의 다 나옵니다
+      if (!list.length) list = await kakaoAddr(q);
+      if (late()) return;
+      if (!list.length) list = await photon(q);            // 일부만 쳐도 찾아주는 검색
       if (!list.length) list = await nomi(q);  // 그래도 없으면 정밀 검색
       // 한글로 적으셨는데 못 찾으면 위키백과로 다른 이름·좌표를 찾아 다시 검색합니다
       if ((!list || !list.length) && /[가-힣]/.test(q)) {
@@ -1991,21 +2050,36 @@ export async function initMap(mountId = "mapapp") {
           }
         }
       }
+      if (late()) return;
       if (!list || !list.length) {
         sug.innerHTML = '<div class="apsmsg">찾지 못했습니다.<br>' +
-          '도로명 주소로 적어보시거나(예: 서울 종로구 사직로 161), ' +
+          '<a href="https://map.naver.com/p/search/' + encodeURIComponent(q) + '" target="_blank" rel="noopener">' +
+          '<b>네이버지도에서 「' + esc(q) + '」 찾기 →</b></a> 로 주소를 보고 옆 칸에 붙여넣으시거나, ' +
           '아래 <b>📍 지도에서 찍기</b> 로 자리를 직접 짚어주세요.</div>';
         return;
       }
       sug.innerHTML = list.map((h, i) => {
         const head = (h.name || h.display_name.split(",")[0]).trim();
         return `<button type="button" class="apsitem" data-i="${i}">` +
-               `<b>${esc(head)}</b><span>${esc(h.display_name)}</span></button>`;
+               `<b>${esc(head)}${h._kind ? `<em>${esc(h._kind)}</em>` : ""}</b>` +
+               `<span>${esc(h.display_name)}${h._tel ? " · " + esc(h._tel) : ""}</span></button>`;
       }).join("");
       sug.querySelectorAll(".apsitem").forEach(b => b.addEventListener("click", async () => {
         const h = list[+b.dataset.i];
         addrEl.value = h.display_name;
         picked = { lat: parseFloat(h.lat), lon: parseFloat(h.lon) };
+        /* 고른 자리를 지도에 짚어 보여 줍니다 */
+        map.setView([picked.lat, picked.lon], 16);
+        L.popup().setLatLng([picked.lat, picked.lon])
+          .setContent("<b>" + esc(h.name || nameEl.value) + "</b><br>" + esc(h.display_name)).openOn(map);
+        if (h._kakao) {
+          nameEl.value = lastQ = h.name || nameEl.value;
+          const nt = document.getElementById("apNote");
+          if (!nt.value.trim() && h._kind) nt.value = `(${h._kind})`;
+          hide();
+          msgSafe("주소와 위치를 넣었습니다. ［지도에 올리기］ 를 누르시면 됩니다.");
+          return;
+        }
         // 「이곳의 특징」을 채워드립니다 (고치셔도 됩니다)
         const noteEl = document.getElementById("apNote");
         let kind = kindOf(h);
@@ -2043,7 +2117,7 @@ export async function initMap(mountId = "mapapp") {
     nameEl.addEventListener("input", () => {
       clearTimeout(timer);
       const q = nameEl.value.trim();
-      if (q.length < 2) { hide(); return; }
+      if (q.length < 2) { lastQ = ""; hide(); return; }
       timer = setTimeout(() => look(q), 550);        // 타이핑이 멈추면 찾습니다
     });
   }

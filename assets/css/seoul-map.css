@@ -585,3 +585,7 @@
 .layers .ly.ins-top { box-shadow: 0 -2px 0 0 #2f7d6f; }
 .layers .ly.ins-bot { box-shadow: 0 2px 0 0 #2f7d6f; }
 .layers .ly.ins-in { background: #d9efeb; outline: 2px dashed #2f7d6f; }
+
+/* 상호 검색 결과 — 업종 */
+.apsitem b em { margin-left: 6px; font-style: normal; font-weight: 400; font-size: .86em; color: #8b8474; }
+.apsmsg a { color: #2f7d6f; }
