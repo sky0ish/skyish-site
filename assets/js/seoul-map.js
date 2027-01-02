@@ -2706,7 +2706,7 @@ export async function initMap(mountId = "mapapp", opt = {}) {
       }
       for (const [id, v] of more || []) {
         const now = $(id).value.trim();
-        if (r[v] && (!now || now === shotPut[id])) $(id).value = shotPut[id] = r[v];
+        if (!now || now === shotPut[id]) $(id).value = shotPut[id] = r[v] || "";     // 앞 사진에서 읽은 값도 남지 않게
       }
       say("사진에서 주소를 읽어 넣었습니다. 번지 숫자가 맞는지 보고 저장해주세요." +
         (was.trim() && was.trim() !== r.addr ? " (전에 적혀 있던 주소: " + was.trim() + ")" : ""));
