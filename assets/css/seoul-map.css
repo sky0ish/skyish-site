@@ -565,3 +565,5 @@
 .layers.target { border-color: #4f9d92; box-shadow: 0 0 0 2px rgba(79,157,146,.18); }
 .layers.target .ly.over { background: #d9efeb; outline: 2px dashed #4f9d92; color: #1f5f55; }
 .layers.busy { opacity: .6; cursor: progress; }
+.plitem.over { background: #e4f3f0; }
+.plcat.over { background: #bfe3dc; }

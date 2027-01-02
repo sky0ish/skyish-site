@@ -1,11 +1,12 @@
 @echo off
 cd /d "%~dp0"
 echo ==== skyish.kr deploy : MAP ====
+echo  This takes 1-3 minutes. Please wait until DONE appears.
 if exist ".git\index.lock" goto busy
 git config gc.auto 0
 git add map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
 git diff --cached --quiet -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
-if errorlevel 1 git commit -m "MAP: add layers by title, list places of embedded map layers, scrollable layer panel" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
+if errorlevel 1 git commit -m "MAP: drop places anywhere in a layer list to move them" -- map.html assets/js/seoul-map.js assets/js/imgshrink.js assets/css/seoul-map.css deploy_map.cmd
 echo.
 echo ---- pull ----
 git pull --rebase --autostash origin main

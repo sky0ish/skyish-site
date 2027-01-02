@@ -625,15 +625,17 @@ export async function initMap(mountId = "mapapp") {
     else if (!shown.has(to)) { shown.add(to); drawBoxes(); }
     draw();
   }
-  function dropZone(el, to) {
+  /* lit : 불을 켤 줄들 — 목록에서는 머리줄과 그 아래 장소가 한 덩어리로 켜집니다 */
+  function dropZone(el, to, lit = [el]) {
+    const glow = (on) => lit.forEach((x) => x.classList.toggle("over", on));
     el.addEventListener("dragover", (e) => {
       if (!drag) return;
-      e.preventDefault(); e.dataTransfer.dropEffect = "move"; el.classList.add("over");
+      e.preventDefault(); e.dataTransfer.dropEffect = "move"; glow(true);
     });
-    el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove("over"); });
+    el.addEventListener("dragleave", (e) => { if (!el.contains(e.relatedTarget)) glow(false); });
     el.addEventListener("drop", (e) => {
       if (!drag) return;
-      e.preventDefault(); el.classList.remove("over");
+      e.preventDefault(); glow(false);
       const src = drag; drag = null;
       moveTo(src, to);
     });
@@ -1222,7 +1224,7 @@ export async function initMap(mountId = "mapapp") {
   function rowHtml(p, i, dot) {
     const can = mayEdit(p), home = homeOf(p);
     return `<div class="plitem">
-          <div class="plrow" data-i="${i}"${can ? ' draggable="true" title="끌어서 오른쪽 레이어에 놓으면 옮겨집니다"' : ""}>
+          <div class="plrow" data-i="${i}"${can ? ' draggable="true" title="끌어서 다른 목록이나 오른쪽 레이어에 놓으면 옮겨집니다"' : ""}>
             ${can ? `<button class="plmark" data-i="${i}" title="레이어 바꾸기">${dot}</button>` : dot}
             <button class="plname" data-i="${i}" title="${esc(p.name)}">${esc(p.name)}</button>
             ${can ? `<button class="pldel" data-i="${i}" title="이 장소 지우기">✕</button>` : ""}
@@ -1273,7 +1275,7 @@ export async function initMap(mountId = "mapapp") {
       html += `<div class="plcat plembed" data-k="${esc(L2.key)}">${dot}${esc(L2.name)}<em>${countOf(L2)}</em></div>`;
       html += places.map((p, i) => (p.embed === L2.key ? rowHtml(p, i, dot) : "")).join("");
       html += restOf(L2).map((n) => [L2.places[n], n]).map(([p, n]) => `<div class="plitem"><div class="plrow"` +
-        (isAdmin ? ` draggable="true" title="끌어서 오른쪽 레이어에 놓으면 옮겨집니다"` : "") + `>${dot}` +
+        (isAdmin ? ` draggable="true" title="끌어서 다른 목록이나 오른쪽 레이어에 놓으면 옮겨집니다"` : "") + `>${dot}` +
         `<button type="button" class="plfood" data-k="${esc(L2.key)}" data-n="${n}" title="${esc(p.n)}">` +
         `<b>${esc(p.n)}</b>${p.d ? `<small>${esc(p.d)}</small>` : ""}</button></div></div>`).join("");
     }
@@ -1334,8 +1336,13 @@ export async function initMap(mountId = "mapapp") {
         drag = null;
       });
     });
-    box.querySelectorAll(".plcat").forEach(head =>
-      dropZone(head, head.dataset.c || EM_MARK + head.dataset.k));
+    /* 머리줄뿐 아니라 그 아래 장소들 위에 놓아도 그 레이어로 들어갑니다 */
+    box.querySelectorAll(".plcat").forEach(head => {
+      const to = head.dataset.c || EM_MARK + head.dataset.k;
+      const part = [head];
+      for (let x = head.nextElementSibling; x && x.classList.contains("plitem"); x = x.nextElementSibling) part.push(x);
+      part.forEach((x) => dropZone(x, to, part));
+    });
 
     box.querySelectorAll(".pldel").forEach(b => b.addEventListener("click", async () => {
       const p = places[+b.dataset.i];
